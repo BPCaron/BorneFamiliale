@@ -11,6 +11,7 @@ jh2==5.0.15
 lxml==6.2.1
 niquests==3.21.6
 python-dateutil==4.0.0
+python-dotenv==1.2.4
 PyYAML==6.0.5
 qh3==2.1.2
 recurring-ical-events==3.10.3
