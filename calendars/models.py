@@ -11,3 +11,31 @@ class Calendar(models.Model):
 
     def __str__(self):
         return self.name
+
+class Event(models.Model):
+    calendar = models.ForeignKey(Calendar, related_name="events", on_delete=models.CASCADE)
+    uid = models.CharField(max_length=260)
+    title = models.CharField(max_length=200, blank=True, default='')
+    location = models.CharField(max_length=200, blank=True, default='')
+    description = models.TextField(blank=True, default='')
+    start = models.DateTimeField(null=True, blank=True)
+    end = models.DateTimeField(null=True, blank=True)
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+    is_all_day = models.BooleanField(default=False)
+    rrule = models.TextField(blank=True, default='')
+    recurrence_id = models.CharField(max_length=200, blank=True, default='')
+    remote_url = models.URLField(max_length=500)
+    raw_data = models.TextField()
+    etag = models.CharField(max_length=200, blank=True, default='')
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["calendar", "uid", "recurrence_id"],
+                name="unique_event"
+            )
+        ]
+
+    def __str__(self):
+        return self.title
