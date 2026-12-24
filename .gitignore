@@ -1,0 +1,19 @@
+# Environnement virtuel
+.venv/
+
+# Variables d'environnement
+.env
+
+# Base de données SQLite
+db.sqlite3
+db.sqlite3-*
+
+# Cache Python
+__pycache__/
+*.pyc
+
+# PyCharm
+.idea/
+
+# macOS
+.DS_Store
