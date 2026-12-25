@@ -1,8 +1,10 @@
 import caldav
 from django.conf import settings
 from icalendar import Calendar as ICalendar
-from datetime import datetime, date, UTC, timedelta
+from datetime import datetime
 from django.utils import timezone
+
+from .ical_utils import is_all_day_event, get_event_end, normalize_recurrence_id
 
 url = "https://caldav.icloud.com/"  #
 username = settings.APPLE_EMAIL
@@ -57,26 +59,18 @@ def get_events(calendar_id):
                 start = component.decoded("DTSTART")
                 end = component.decoded("DTEND", None)
                 duration = component.decoded("DURATION", None)
-                is_all_day = isinstance(start, date) and not isinstance(start, datetime)
+                is_all_day = is_all_day_event(start)
                 recurrence_id = component.decoded("RECURRENCE-ID", None)
-                if end is None:
-                    if duration is not None:
-                        end = start + duration
-                    elif is_all_day:
-                        end = start + timedelta(days=1)
-                    else:
-                        end = start
+                end = get_event_end(start, end, duration, is_all_day)
 
-
-                if recurrence_id is None:
-                    recurrence_id = ""
-                elif isinstance(recurrence_id, datetime):
-                    if timezone.is_aware(recurrence_id):
-                        recurrence_id = recurrence_id.astimezone(UTC)
-
-                    recurrence_id = recurrence_id.isoformat()
-                else:
-                    recurrence_id = recurrence_id.isoformat()
+                is_recurring = (
+                        recurrence_id is None
+                        and (
+                                component.get("RRULE") is not None
+                                or component.get("RDATE") is not None
+                        )
+                )
+                recurrence_id = normalize_recurrence_id(recurrence_id)
 
                 rrule = component.get("RRULE")
 
@@ -95,6 +89,7 @@ def get_events(calendar_id):
                     'remote_url': str(event.url),
                     'raw_data': event.data,
                     'etag': event.etag or '',
+                    'is_recurring': is_recurring,
                 }
                 formatted_events.append(formatted_event)
         return formatted_events

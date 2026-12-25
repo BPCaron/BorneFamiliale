@@ -23,6 +23,7 @@ class Event(models.Model):
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
     is_all_day = models.BooleanField(default=False)
+    is_recurring = models.BooleanField(default=False)
     rrule = models.TextField(blank=True, default='')
     recurrence_id = models.CharField(max_length=200, blank=True, default='')
     remote_url = models.URLField(max_length=500)

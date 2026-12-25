@@ -19,5 +19,21 @@ class EventSerializer(serializers.ModelSerializer):
             'end',
             'start_date',
             'end_date',
-            'is_all_day'
+            'is_all_day',
+            'is_recurring',
+            'recurrence_id',
         ]
+
+class EventOccurrenceSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    calendar = serializers.IntegerField()
+    title = serializers.CharField(allow_blank=True)
+    location = serializers.CharField(allow_blank=True)
+    description = serializers.CharField(allow_blank=True)
+    start = serializers.DateTimeField(allow_null=True)
+    end = serializers.DateTimeField(allow_null=True)
+    start_date = serializers.DateField(allow_null=True)
+    end_date = serializers.DateField(allow_null=True)
+    is_all_day = serializers.BooleanField()
+    is_recurring = serializers.BooleanField()
+    recurrence_id = serializers.CharField(allow_blank=True)

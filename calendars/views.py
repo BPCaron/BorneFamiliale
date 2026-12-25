@@ -1,11 +1,14 @@
-from rest_framework import viewsets
-from .models import Calendar, Event
-from .serializers import CalendarSerializer, EventSerializer
-from django.db.models import Q, F
 from datetime import date, datetime, time
+from django.db.models import Q, F
 from django.utils import timezone
+from rest_framework import viewsets
 from rest_framework.exceptions import ValidationError
+from rest_framework.response import Response
 
+from .models import Calendar, Event
+from .serializers import CalendarSerializer, EventSerializer, EventOccurrenceSerializer
+from calendars.services.recurrence import expand_event
+from calendars.utils import event_sort_key
 
 class CalendarViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Calendar.objects.all()
@@ -44,7 +47,26 @@ class EventViewSet(viewsets.ReadOnlyModelViewSet):
         self.start_with_time = start_with_time
         self.end_with_time = end_with_time
 
-        return super().list(request, *args, **kwargs)
+        queryset = self.get_queryset()
+        serializer = self.get_serializer(queryset, many=True)
+        events = list(serializer.data)
+
+        recurring_events = Event.objects.filter(
+            is_recurring=True,
+            recurrence_id=""
+        )
+        for recurring_event in recurring_events:
+            occurrences = expand_event(
+                recurring_event,
+                start_with_time,
+                end_with_time
+            )
+            serializer = EventOccurrenceSerializer(occurrences, many=True)
+            events.extend(serializer.data)
+
+        events.sort(key=event_sort_key)
+
+        return Response(events)
 
 
     def get_queryset(self):
@@ -52,6 +74,11 @@ class EventViewSet(viewsets.ReadOnlyModelViewSet):
 
         if not hasattr(self, "start_filter"):
             return queryset
+
+        queryset = queryset.filter(
+            is_recurring=False,
+            recurrence_id=""
+        )
 
         queryset = queryset.filter(
             (Q(start_date__lt=self.end_filter) & Q(end_date__gt=self.start_filter)) |
