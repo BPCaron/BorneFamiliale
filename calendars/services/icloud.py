@@ -1,7 +1,7 @@
 import caldav
 from django.conf import settings
 from icalendar import Calendar as ICalendar
-from datetime import datetime, date, UTC
+from datetime import datetime, date, UTC, timedelta
 from django.utils import timezone
 
 url = "https://caldav.icloud.com/"  #
@@ -56,8 +56,17 @@ def get_events(calendar_id):
             for component in ical.walk("VEVENT"):
                 start = component.decoded("DTSTART")
                 end = component.decoded("DTEND", None)
+                duration = component.decoded("DURATION", None)
                 is_all_day = isinstance(start, date) and not isinstance(start, datetime)
                 recurrence_id = component.decoded("RECURRENCE-ID", None)
+                if end is None:
+                    if duration is not None:
+                        end = start + duration
+                    elif is_all_day:
+                        end = start + timedelta(days=1)
+                    else:
+                        end = start
+
 
                 if recurrence_id is None:
                     recurrence_id = ""

@@ -26,7 +26,7 @@ def sync_calendars():
             remote_id__in=icloud_calendars_list
         ).delete()
 
-def sync_events(calendar: Calendar):
+def sync_events(calendar: Calendar, force=False):
     icloud_events = get_events(calendar.remote_id)
     synced_ids = []
 
@@ -39,7 +39,7 @@ def sync_events(calendar: Calendar):
             key = (icloud_event["uid"], icloud_event["recurrence_id"])
             local_event = local_events.get(key)
             if local_event:
-                if not icloud_event["etag"] or local_event.etag != icloud_event["etag"]:
+                if force or not icloud_event["etag"] or local_event.etag != icloud_event["etag"]:
                     for field, value in icloud_event.items():
                         setattr(local_event, field, value)
                     local_event.save()
@@ -54,7 +54,7 @@ def sync_events(calendar: Calendar):
         calendar.save(update_fields=["last_sync"])
 
 
-def sync_all():
+def sync_all(force: bool = False):
     sync_calendars()
     success = []
     failed = []
@@ -62,7 +62,7 @@ def sync_all():
     for calendar in calendars:
         if "VEVENT" in calendar.components:
             try:
-                sync_events(calendar)
+                sync_events(calendar, force=force)
                 success.append({
                     "id": calendar.id,
                     "name": calendar.name,
