@@ -7,6 +7,7 @@ def event_sort_key(event):
             date.fromisoformat(event["start_date"]),
             0,
             time.min,
+            event["id"],
         )
 
     start = datetime.fromisoformat(event["start"])
@@ -15,4 +16,5 @@ def event_sort_key(event):
         start.date(),
         1,
         start.time(),
+        event["id"],
     )

@@ -1,5 +1,7 @@
-from datetime import date, datetime
+from datetime import date, datetime, UTC
 from django.utils import timezone
+from icalendar import Calendar as ICalendar
+from icalendar import Event as IEvent
 
 from calendars.models import Calendar, Event
 
@@ -35,13 +37,13 @@ def create_calendars():
     return calendar_1, calendar_2, calendar_3
 
 
-def create_event(calendar, uid, title, **kwargs):
+def create_event(calendar, uid, title, raw_data="", **kwargs):
     return Event.objects.create(
         calendar=calendar,
         uid=uid,
         title=title,
         remote_url=f"https://example.com/{calendar.remote_id}/{uid}.ics",
-        raw_data="",
+        raw_data=raw_data,
         **kwargs
     )
 
@@ -254,4 +256,127 @@ def create_events(calendar_1, calendar_2, calendar_3):
         "event_20": event_20,
         "event_21": event_21,
         "event_22": event_22,
+    }
+
+
+def create_ical_data(uid, title, start, end, rrule=None, exdates=None):
+    ical = ICalendar()
+    ical.add("prodid", "-//BorneFamiliale Tests//FR")
+    ical.add("version", "2.0")
+
+    event = IEvent()
+    event.add("uid", uid)
+    event.add("summary", title)
+    event.add("dtstart", start)
+    event.add("dtend", end)
+    event.add("dtstamp", timezone.now())
+
+    if rrule is not None:
+        event.add("rrule", rrule)
+
+    if exdates is not None:
+        for exdate in exdates:
+            event.add("exdate", exdate)
+
+    ical.add_component(event)
+
+    return ical.to_ical().decode("utf-8")
+
+def create_recurring_events(calendar_1, calendar_2, calendar_3):
+    event_23 = create_event(
+        calendar=calendar_1,
+        uid="test-event-23",
+        title="Anniversaire",
+        start_date=date(2020, 1, 12),
+        end_date=date(2020, 1, 13),
+        is_all_day=True,
+        is_recurring=True,
+        rrule="FREQ=YEARLY",
+        raw_data=create_ical_data(
+            uid="test-event-23",
+            title="Anniversaire",
+            start=date(2020, 1, 12),
+            end=date(2020, 1, 13),
+            rrule={"FREQ": "YEARLY"},
+        ),
+    )
+
+    event_24 = create_event(
+        calendar=calendar_1,
+        uid="test-event-24",
+        title="Hockey",
+        start=dt(2027, 2, 1, 18),
+        end=dt(2027, 2, 1, 19),
+        is_recurring=True,
+        rrule="FREQ=WEEKLY",
+        raw_data=create_ical_data(
+            uid="test-event-24",
+            title="Hockey",
+            start=dt(2027, 2, 1, 18),
+            end=dt(2027, 2, 1, 19),
+            rrule={"FREQ": "WEEKLY"},
+        ),
+    )
+
+    event_25 = create_event(
+        calendar=calendar_1,
+        uid="test-event-25",
+        title="Formation",
+        start=dt(2027, 3, 1, 9),
+        end=dt(2027, 3, 1, 10),
+        is_recurring=True,
+        rrule="FREQ=DAILY;COUNT=5",
+        raw_data=create_ical_data(
+            uid="test-event-25",
+            title="Formation",
+            start=dt(2027, 3, 1, 9),
+            end=dt(2027, 3, 1, 10),
+            rrule={"FREQ": "DAILY", "COUNT": 5}
+        ),
+    )
+
+    event_26 = create_event(
+        calendar=calendar_1,
+        uid="test-event-26",
+        title="Natation",
+        start=dt(2027, 4, 1, 18),
+        end=dt(2027, 4, 1, 19),
+        is_recurring=True,
+        rrule="FREQ=WEEKLY;UNTIL=20270422T220000Z",
+        raw_data=create_ical_data(
+            uid="test-event-26",
+            title="Natation",
+            start=dt(2027, 4, 1, 18),
+            end=dt(2027, 4, 1, 19),
+            rrule={
+                "FREQ": "WEEKLY",
+                "UNTIL": dt(2027, 4, 22, 18).astimezone(UTC),
+            }
+        ),
+    )
+
+    event_27 = create_event(
+        calendar=calendar_1,
+        uid="test-event-27",
+        title="Cours de piano",
+        start=dt(2027, 5, 3, 16),
+        end=dt(2027, 5, 3, 17),
+        is_recurring=True,
+        rrule="FREQ=WEEKLY",
+        raw_data=create_ical_data(
+            uid="test-event-27",
+            title="Cours de piano",
+            start=dt(2027, 5, 3, 16),
+            end=dt(2027, 5, 3, 17),
+            rrule={"FREQ": "WEEKLY"},
+            exdates=[dt(2027, 5, 17, 16)],
+        ),
+    )
+
+    return {
+        "event_23": event_23,
+        "event_24": event_24,
+        "event_25": event_25,
+        "event_26": event_26,
+        "event_27": event_27,
     }
