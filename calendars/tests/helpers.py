@@ -259,7 +259,15 @@ def create_events(calendar_1, calendar_2, calendar_3):
     }
 
 
-def create_ical_data(uid, title, start, end, rrule=None, exdates=None):
+def create_ical_data(
+    uid,
+    title,
+    start,
+    end,
+    rrule=None,
+    exdates=None,
+    exceptions=None,
+):
     ical = ICalendar()
     ical.add("prodid", "-//BorneFamiliale Tests//FR")
     ical.add("version", "2.0")
@@ -277,6 +285,16 @@ def create_ical_data(uid, title, start, end, rrule=None, exdates=None):
     if exdates is not None:
         for exdate in exdates:
             event.add("exdate", exdate)
+    if exceptions is not None:
+        for exception in exceptions:
+            new_event = IEvent()
+            new_event.add("uid", uid)
+            new_event.add("summary", exception["title"])
+            new_event.add("dtstart", exception["start"])
+            new_event.add("dtend", exception["end"])
+            new_event.add("dtstamp", timezone.now())
+            new_event.add("recurrence-id", exception["recurrence_id"])
+            ical.add_component(new_event)
 
     ical.add_component(event)
 
@@ -373,10 +391,48 @@ def create_recurring_events(calendar_1, calendar_2, calendar_3):
         ),
     )
 
+    event_28 = create_event(
+        calendar=calendar_1,
+        uid="test-event-28",
+        title="Soccer",
+        start=dt(2027, 6, 7, 18),
+        end=dt(2027, 6, 7, 19),
+        is_recurring=True,
+        rrule="FREQ=WEEKLY",
+        raw_data=create_ical_data(
+            uid="test-event-28",
+            title="Soccer",
+            start=dt(2027, 6, 7, 18),
+            end=dt(2027, 6, 7, 19),
+            rrule={"FREQ": "WEEKLY"},
+            exceptions=[
+                {
+                    "recurrence_id": dt(2027, 6, 14, 18),
+                    "start": dt(2027, 6, 15, 19),
+                    "end": dt(2027, 6, 15, 20),
+                    "title": "Soccer déplacé",
+                }
+            ]
+        ),
+    )
+
+    event_28_exception = create_event(
+        calendar=calendar_1,
+        uid="test-event-28",
+        title="Soccer déplacé",
+        start=dt(2027, 6, 15, 19),
+        end=dt(2027, 6, 15, 20),
+        is_recurring=False,
+        recurrence_id=dt(2027, 6, 14, 18).astimezone(UTC).isoformat(),
+        raw_data=event_28.raw_data,
+    )
+
     return {
         "event_23": event_23,
         "event_24": event_24,
         "event_25": event_25,
         "event_26": event_26,
         "event_27": event_27,
+        "event_28": event_28,
+        "event_28_exception": event_28_exception,
     }
