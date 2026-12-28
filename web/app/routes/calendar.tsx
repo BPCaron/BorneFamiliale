@@ -72,6 +72,7 @@ export default function CalendarRoute({
     const handleViewChange = (view: CalendarView) => {
         const params = new URLSearchParams(searchParams);
         params.set("view", view);
+        params.set("date", date);
         setSearchParams( params );
     }
 

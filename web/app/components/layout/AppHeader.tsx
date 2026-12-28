@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Clock from "~/components/layout/Clock";
 
 interface AppHeaderProps {
     center?: ReactNode;
@@ -13,7 +14,7 @@ export default function AppHeader({
         <header className="grid min-h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 border-b px-4">
 
             <div className="justify-self-start">
-                {/* Horloge et météo */}
+                <Clock />
             </div>
 
             <div className="justify-self-center">
