@@ -4,7 +4,7 @@ from .models import Calendar, Event
 class CalendarSerializer(serializers.ModelSerializer):
     class Meta:
         model = Calendar
-        fields = ['id', 'name', 'components','is_active', 'last_sync']
+        fields = ['id', 'name', 'components','is_active', 'last_sync', 'color', 'text_color']
 
 class EventSerializer(serializers.ModelSerializer):
     class Meta:

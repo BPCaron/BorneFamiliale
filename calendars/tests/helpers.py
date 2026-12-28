@@ -14,21 +14,21 @@ def dt(year, month, day, hour=0, minute=0):
 def create_calendars():
     calendar_1 = Calendar.objects.create(
         name="Test Calendar 1",
-        remote_id="test-calendar-1",
+        remote_id="test-calendars-1",
         url="https://example.com/calendars/1/",
         components=["VEVENT"],
     )
 
     calendar_2 = Calendar.objects.create(
         name="Test Calendar 2",
-        remote_id="test-calendar-2",
+        remote_id="test-calendars-2",
         url="https://example.com/calendars/2/",
         components=["VEVENT"],
     )
 
     calendar_3 = Calendar.objects.create(
         name="Test Calendar 3",
-        remote_id="test-calendar-3",
+        remote_id="test-calendars-3",
         url="https://example.com/calendars/3/",
         components=["VEVENT"],
         is_active=False,
