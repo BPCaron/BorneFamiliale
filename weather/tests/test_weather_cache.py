@@ -1,7 +1,7 @@
 from django.test import TestCase
 from django.core.cache import cache
 from unittest.mock import patch, call
-
+from requests.exceptions import RequestException
 
 from weather.models import WeatherLocation
 from weather.services.weather import get_weather
@@ -174,5 +174,227 @@ class WeatherCacheTest(TestCase):
         self.assertEqual(cache.get(updated_cache_key), updated_weather)
 
 
+    def test_backup_cache_is_populated(self):
+        with patch(
+                "weather.services.weather.get_current_weather",
+                return_value=self.weather_data,
+        ) as mock_weather:
+            result = get_weather(self.location)
+
+        cache_key = f"weather:{self.location.pk}:{self.location.latitude:.6f}:{self.location.longitude:.6f}"
+        backup_cache_key = f"{cache_key}:backup"
+        cache_weather = cache.get(cache_key)
+        backup_cache_weather = cache.get(backup_cache_key)
+
+        self.assertEqual(result, self.weather_data)
+        self.assertEqual(cache_weather, self.weather_data)
+        self.assertEqual(backup_cache_weather, self.weather_data)
+        mock_weather.assert_called_once_with(self.location)
 
 
+    def test_weather_provider_failure_with_backup(self):
+        cache_key = f"weather:{self.location.pk}:{self.location.latitude:.6f}:{self.location.longitude:.6f}"
+        backup_cache_key = f"{cache_key}:backup"
+        expected_weather = {
+            **self.weather_data,
+            "is_stale": True,
+        }
+        with patch(
+                "weather.services.weather.get_current_weather",
+                side_effect=[
+                    self.weather_data,
+                    RequestException("Connexion impossible"),
+                ],
+        ) as mock_weather:
+            result_1 = get_weather(self.location)
+
+            cache.delete(cache_key)
+
+            result_2 = get_weather(self.location)
+        backup_cache = cache.get(backup_cache_key)
+        self.assertEqual(result_1, self.weather_data)
+        self.assertEqual(result_2, expected_weather)
+        self.assertEqual(backup_cache, self.weather_data)
+        self.assertIsNone(cache.get(cache_key))
+        self.assertEqual(mock_weather.call_count, 2)
+
+    def test_weather_provider_failure_without_backup(self):
+        cache_key = (
+            f"weather:{self.location.pk}:"
+            f"{self.location.latitude:.6f}:"
+            f"{self.location.longitude:.6f}"
+        )
+        backup_cache_key = f"{cache_key}:backup"
+        retry_cache_key = f"{cache_key}:retry"
+
+        with patch(
+                "weather.services.weather.get_current_weather",
+                side_effect=RequestException("Connexion impossible"),
+        ) as mock_weather:
+            result = get_weather(self.location)
+
+        self.assertIsNone(result)
+        self.assertIsNone(cache.get(cache_key))
+        self.assertIsNone(cache.get(backup_cache_key))
+        self.assertIs(cache.get(retry_cache_key), True)
+
+        mock_weather.assert_called_once_with(self.location)
+
+    def test_weather_provider_failure_logging(self):
+        with patch(
+                "weather.services.weather.get_current_weather",
+                side_effect=RequestException("Connexion impossible"),
+        ):
+            with self.assertLogs(
+                    "weather.services.weather",
+                    level="WARNING",
+            ) as logs:
+                get_weather(self.location)
+
+        self.assertEqual(len(logs.records), 1)
+        self.assertEqual(logs.records[0].levelname, "WARNING")
+        self.assertEqual(logs.records[0].name, "weather.services.weather")
+        log_message = logs.records[0].getMessage()
+        self.assertIn("Connexion impossible", log_message)
+        self.assertIn(str(self.location), log_message)
+
+    def test_retry_cache_is_populated(self):
+        cache_key = (
+            f"weather:{self.location.pk}:"
+            f"{self.location.latitude:.6f}:"
+            f"{self.location.longitude:.6f}"
+        )
+        retry_cache_key = f"{cache_key}:retry"
+
+        with patch(
+                "weather.services.weather.get_current_weather",
+                side_effect=RequestException("Connexion impossible"),
+        ) as mock_weather:
+            result = get_weather(self.location)
+
+        self.assertIsNone(result)
+        self.assertIsNone(cache.get(cache_key))
+        self.assertIs(cache.get(retry_cache_key), True)
+
+        mock_weather.assert_called_once_with(self.location)
+
+    def test_retry_prevents_api_call_with_backup(self):
+        cache_key = (
+            f"weather:{self.location.pk}:"
+            f"{self.location.latitude:.6f}:"
+            f"{self.location.longitude:.6f}"
+        )
+        backup_cache_key = f"{cache_key}:backup"
+        retry_cache_key = f"{cache_key}:retry"
+
+        expected_weather = {
+            **self.weather_data,
+            "is_stale": True,
+        }
+
+        with patch(
+                "weather.services.weather.get_current_weather",
+                side_effect=[
+                    self.weather_data,
+                    RequestException("Connexion impossible"),
+                ],
+        ) as mock_weather:
+            result_1 = get_weather(self.location)
+
+            cache.delete(cache_key)
+
+            result_2 = get_weather(self.location)
+            result_3 = get_weather(self.location)
+            result_4 = get_weather(self.location)
+
+        self.assertEqual(result_1, self.weather_data)
+        self.assertEqual(result_2, expected_weather)
+        self.assertEqual(result_3, expected_weather)
+        self.assertEqual(result_4, expected_weather)
+
+        self.assertEqual(mock_weather.call_count, 2)
+
+        self.assertIsNone(cache.get(cache_key))
+        self.assertEqual(cache.get(backup_cache_key), self.weather_data)
+        self.assertIs(cache.get(retry_cache_key), True)
+
+    def test_retry_prevents_api_call_without_backup(self):
+        cache_key = (
+            f"weather:{self.location.pk}:"
+            f"{self.location.latitude:.6f}:"
+            f"{self.location.longitude:.6f}"
+        )
+        backup_cache_key = f"{cache_key}:backup"
+        retry_cache_key = f"{cache_key}:retry"
+
+        with patch(
+                "weather.services.weather.get_current_weather",
+                side_effect=RequestException("Connexion impossible"),
+        ) as mock_weather:
+            result_1 = get_weather(self.location)
+            result_2 = get_weather(self.location)
+            result_3 = get_weather(self.location)
+
+        self.assertIsNone(result_1)
+        self.assertIsNone(result_2)
+        self.assertIsNone(result_3)
+
+        self.assertIsNone(cache.get(cache_key))
+        self.assertIsNone(cache.get(backup_cache_key))
+        self.assertIs(cache.get(retry_cache_key), True)
+
+        mock_weather.assert_called_once_with(self.location)
+
+    def test_weather_recovery_after_retry(self):
+        cache_key = (
+            f"weather:{self.location.pk}:"
+            f"{self.location.latitude:.6f}:"
+            f"{self.location.longitude:.6f}"
+        )
+        backup_cache_key = f"{cache_key}:backup"
+        retry_cache_key = f"{cache_key}:retry"
+
+        updated_weather = {
+            **self.weather_data,
+            "temperature": -5.0,
+        }
+
+        expected_stale_weather = {
+            **self.weather_data,
+            "is_stale": True,
+        }
+
+        with patch(
+                "weather.services.weather.get_current_weather",
+                side_effect=[
+                    self.weather_data,
+                    RequestException("Connexion impossible"),
+                    updated_weather,
+                ],
+        ) as mock_weather:
+            result_1 = get_weather(self.location)
+
+            cache.delete(cache_key)
+
+            result_2 = get_weather(self.location)
+            result_3 = get_weather(self.location)
+
+            self.assertIs(cache.get(retry_cache_key), True)
+
+            # Simuler l'expiration du délai de retry
+            cache.delete(retry_cache_key)
+
+            result_4 = get_weather(self.location)
+            result_5 = get_weather(self.location)
+
+        self.assertEqual(result_1, self.weather_data)
+        self.assertEqual(result_2, expected_stale_weather)
+        self.assertEqual(result_3, expected_stale_weather)
+        self.assertEqual(result_4, updated_weather)
+        self.assertEqual(result_5, updated_weather)
+
+        self.assertEqual(mock_weather.call_count, 3)
+
+        self.assertEqual(cache.get(cache_key), updated_weather)
+        self.assertEqual(cache.get(backup_cache_key), updated_weather)
+        self.assertIsNone(cache.get(retry_cache_key))
