@@ -1,13 +1,14 @@
 from .icloud import get_calendars, get_events
-from calendars.models import Calendar, Event
+from calendars.models import Calendar, Event, CalendarAccount
 from django.db import transaction
 from django.utils import timezone
+
 import logging
 
 logger = logging.getLogger(__name__)
 
-def sync_calendars():
-    icloud_calendars = get_calendars()
+def sync_calendars(account: CalendarAccount):
+    icloud_calendars = get_calendars(account)
     icloud_calendars_list = []
 
     with transaction.atomic():
@@ -15,6 +16,7 @@ def sync_calendars():
             icloud_calendars_list.append(icloud_calendar['id'])
             calendar, created = Calendar.objects.update_or_create(
                 remote_id=icloud_calendar['id'],
+                calendar_account=account,
                 defaults={
                     'name': icloud_calendar['name'],
                     'url': icloud_calendar['url'],
@@ -22,12 +24,12 @@ def sync_calendars():
                 }
             )
 
-        Calendar.objects.exclude(
+        account.calendars.exclude(
             remote_id__in=icloud_calendars_list
         ).delete()
 
 def sync_events(calendar: Calendar, force=False):
-    icloud_events = get_events(calendar.remote_id)
+    icloud_events = get_events(calendar)
     synced_ids = []
 
     with transaction.atomic():
@@ -53,12 +55,11 @@ def sync_events(calendar: Calendar, force=False):
         calendar.last_sync = timezone.now()
         calendar.save(update_fields=["last_sync"])
 
-
-def sync_all(force: bool = False):
-    sync_calendars()
+def sync_account(account: CalendarAccount, force: bool = False):
+    sync_calendars(account)
     success = []
     failed = []
-    calendars = Calendar.objects.filter(is_active=True)
+    calendars = account.calendars.filter(is_active=True)
     for calendar in calendars:
         if "VEVENT" in calendar.components:
             try:
@@ -76,6 +77,9 @@ def sync_all(force: bool = False):
                     "id": calendar.id,
                     "name": calendar.name,
                 })
+    if not failed:
+        account.last_sync = timezone.now()
+        account.save(update_fields=["last_sync"])
 
     return {
         "success": success,
@@ -83,3 +87,29 @@ def sync_all(force: bool = False):
     }
 
 
+def sync_all(force: bool = False):
+    success = []
+    failed = []
+
+    accounts = CalendarAccount.objects.filter(is_active=True)
+
+    for account in accounts:
+        try:
+            result = sync_account(account, force=force)
+            success.extend(result["success"])
+            failed.extend(result["failed"])
+        except Exception:
+            logger.exception(
+                "Échec de synchronisation du compte %s",
+                account.effective_name,
+            )
+            failed.append({
+                "id": account.id,
+                "name": account.effective_name,
+                "type": "account",
+            })
+
+    return {
+        "success": success,
+        "failed": failed,
+    }

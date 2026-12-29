@@ -91,8 +91,8 @@ class CalendarTest(APITestCase):
         with patch(
                 "calendars.services.sync.get_calendars",
                 return_value=icloud_calendars,
-        ):
-            sync_calendars()
+        ) as mock_calendars:
+            sync_calendars(calendar.calendar_account)
 
         # 4. Recharger le calendrier depuis SQLite
         calendar.refresh_from_db()
@@ -101,3 +101,7 @@ class CalendarTest(APITestCase):
         self.assertEqual(calendar.name, "Calendrier renommé")
         self.assertEqual(calendar.color, "#0000FF")
         self.assertEqual(calendar.text_color, "#FFFFFF")
+
+        mock_calendars.assert_called_once_with(
+            calendar.calendar_account
+        )

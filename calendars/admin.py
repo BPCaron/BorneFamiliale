@@ -1,10 +1,6 @@
 from django.contrib import admin
-from django import forms
 from .models import Calendar
 from .widgets import ColorInput, OptionalColorInput
-
-class ColorInput(forms.TextInput):
-    input_type = "color"
 
 
 @admin.register(Calendar)
@@ -13,6 +9,7 @@ class CalendarAdmin(admin.ModelAdmin):
 
     list_display = [
         "id",
+        "display_name",
         "name",
         "color",
         "text_color",
@@ -25,12 +22,13 @@ class CalendarAdmin(admin.ModelAdmin):
         "last_sync",
     ]
 
-    search_fields = ["name"]
+    search_fields = ["name", "display_name"]
 
-    list_editable = ["is_active", "color", "text_color"]
+    list_editable = ["is_active", "color", "text_color", "display_name"]
 
     readonly_fields = [
         "remote_id",
+        "name",
         "url",
         "components",
         "last_sync",

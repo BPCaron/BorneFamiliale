@@ -123,3 +123,13 @@ export function getPeriodLabel(
             throw new Error(`Unsupported view: ${view}`);
     }   
 }
+
+export function getWeekDays(date: string): Date[] {
+    const { start } = getWeekRange(date);
+    const weekStart = parseISO(start);
+
+    return Array.from({ length: 7 }, (_, index) => {
+        return addDays(weekStart, index);
+
+    });
+}

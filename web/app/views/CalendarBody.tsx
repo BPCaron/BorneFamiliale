@@ -6,7 +6,7 @@ import type {
 import AppHeader from "~/components/layout/AppHeader";
 import CalendarNavigation from "~/components/calendar/CalendarNavigation";
 import CalendarViewSelector from "~/components/calendar/CalendarViewSelector";
-
+import CalendarLegend from "~/components/calendar/CalendarLegend";
 import {
     Card,
     CardContent,
@@ -14,15 +14,20 @@ import {
     CardHeader,
     CardTitle,
 } from "~/components/ui/card";
+import WeekView from "~/views/calendar/WeekView";
 
 interface CalendarBodyProps {
     events: CalendarEvent[];
     calendars: Calendar[];
     date: string;
     view: CalendarView;
+    today: string;
     onNavigate: (direction: -1 | 1) => void;
     onToday: () => void;
     onViewChange: (view: CalendarView) => void;
+    selectedCalendarIds: number[];
+    onToggleCalendar: (calendarId: number) => void;
+    onToggleAll: (selectAll: boolean) => void;
 }
 
 export default function CalendarBody({
@@ -30,9 +35,13 @@ export default function CalendarBody({
     calendars,
     date,
     view,
+    today,
     onNavigate,
     onToday,
     onViewChange,
+    selectedCalendarIds,
+    onToggleCalendar,
+    onToggleAll,
 }: CalendarBodyProps) {
     return (
         <div>
@@ -52,7 +61,18 @@ export default function CalendarBody({
                     />
                 }
             />
-
+            <div className="my-4 flex justify-center">
+                <CalendarLegend calendars={calendars} selectedCalendarIds={selectedCalendarIds} onToggleCalendar={onToggleCalendar} onToggleAll={onToggleAll}/>
+            </div>
+            {view === "week" && (
+                <WeekView
+                    date={date}
+                    today={today}
+                    events={events}
+                    calendars={calendars}
+                />
+            )}
+            
             {events.map((event) => {
                 const backgroundColor = calendars.find(
                     (calendar) => calendar.id === event.calendar

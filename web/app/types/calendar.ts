@@ -1,6 +1,8 @@
 export interface Calendar {
     id: number;
     name: string;
+    display_name: string;
+    effective_name: string;
     components: string[];
     is_active: boolean;
     last_sync: string | null;

@@ -2,8 +2,16 @@ from datetime import date, datetime, UTC
 from django.utils import timezone
 from icalendar import Calendar as ICalendar
 from icalendar import Event as IEvent
+from django.contrib.auth import get_user_model
 
-from calendars.models import Calendar, Event
+from calendars.models import (
+    Calendar,
+    Event,
+    CalendarAccount,
+    CalendarProvider,
+)
+
+User = get_user_model()
 
 
 def dt(year, month, day, hour=0, minute=0):
@@ -11,19 +19,43 @@ def dt(year, month, day, hour=0, minute=0):
         datetime(year, month, day, hour, minute)
     )
 
-def create_calendars():
+
+def create_calendar_account(
+    user=None,
+    provider=CalendarProvider.ICLOUD,
+    email="calendar-test@example.com",
+):
+    if user is None:
+        user = User.objects.create_user(
+            email=email,
+            password=None,
+        )
+
+    return CalendarAccount.objects.create(
+        user=user,
+        provider=provider,
+        email=email,
+    )
+
+def create_calendars(account=None):
+    if account is None:
+        account = create_calendar_account()
+
     calendar_1 = Calendar.objects.create(
         name="Test Calendar 1",
         remote_id="test-calendars-1",
         url="https://example.com/calendars/1/",
         components=["VEVENT"],
+        calendar_account=account,
     )
 
     calendar_2 = Calendar.objects.create(
         name="Test Calendar 2",
+        display_name="Calendrier personnel",
         remote_id="test-calendars-2",
         url="https://example.com/calendars/2/",
         components=["VEVENT"],
+        calendar_account=account,
     )
 
     calendar_3 = Calendar.objects.create(
@@ -31,6 +63,7 @@ def create_calendars():
         remote_id="test-calendars-3",
         url="https://example.com/calendars/3/",
         components=["VEVENT"],
+        calendar_account=account,
         is_active=False,
     )
 

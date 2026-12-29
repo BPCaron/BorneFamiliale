@@ -3,25 +3,31 @@ from django.conf import settings
 from icalendar import Calendar as ICalendar
 from datetime import datetime
 from django.utils import timezone
+from calendars.models import CalendarAccount, CalendarProvider, Calendar
 
 from .ical_utils import is_all_day_event, get_event_end, normalize_recurrence_id
 
-url = "https://caldav.icloud.com/"  #
-username = settings.APPLE_EMAIL
-password = settings.APPLE_APP_PASSWORD
+ICLOUD_CALDAV_URL = "https://caldav.icloud.com/"
 
 
-def get_client():
+def get_client(account: CalendarAccount):
+    if account.provider != CalendarProvider.ICLOUD:
+        raise ValueError("Le fournisseur doit être iCloud.")
+
+    if account.email != settings.APPLE_EMAIL:
+        raise ValueError("Aucun identifiant configuré pour ce compte iCloud.")
+
     return caldav.get_davclient(
-        url=url,
-        username=username,
-        password=password,
+        url=ICLOUD_CALDAV_URL,
+        username=account.email,
+        password=settings.APPLE_APP_PASSWORD,
         features="icloud",
     )
 
 
-def get_calendars():
-    with get_client() as client:
+
+def get_calendars(account: CalendarAccount):
+    with get_client(account) as client:
         principal = client.principal()
         calendars = principal.calendars()
         all_calendars = []
@@ -37,20 +43,23 @@ def get_calendars():
         return all_calendars
 
 
-def get_events(calendar_id):
-    with get_client() as client:
+def get_events(calendar: Calendar):
+    with get_client(calendar.calendar_account) as client:
         principal = client.principal()
-        calendar = principal.calendar(cal_id=calendar_id)
+        remote_calendar = principal.calendar(
+            cal_id=calendar.remote_id
+        )
 
         tz = timezone.get_default_timezone()
         now = timezone.localtime()
         start = datetime(now.year, 1, 1, tzinfo=tz)
 
-        events = calendar.search(
+        events = remote_calendar.search(
             event=True,
             start=start,
             expand=False,
         )
+
         formatted_events = []
         for event in events:
             ical = ICalendar.from_ical(event.data)
