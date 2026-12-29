@@ -94,10 +94,13 @@ class CalendarTest(APITestCase):
         ]
 
         with patch(
-                "calendars.services.sync.get_calendars",
-                return_value=remote_calendars,
-        ) as mock_calendars:
-            sync_calendars(self.calendar_1.calendar_account)
+                "calendars.services.sync.get_provider",
+        ) as mock_get_provider:
+            mock_provider = mock_get_provider.return_value
+
+            mock_provider.get_calendars.return_value = remote_calendars
+
+            sync_calendars(calendar.calendar_account)
 
         calendar.refresh_from_db()
 
@@ -106,6 +109,11 @@ class CalendarTest(APITestCase):
         self.assertEqual(calendar.effective_name, "Famille")
         self.assertEqual(str(calendar), "Famille")
 
-        mock_calendars.assert_called_once_with(
+
+        mock_get_provider.assert_called_once_with(
+            calendar.calendar_account.provider
+        )
+
+        mock_provider.get_calendars.assert_called_once_with(
             calendar.calendar_account
         )

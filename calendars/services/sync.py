@@ -1,4 +1,4 @@
-from .icloud import get_calendars, get_events
+from .providers.registry import get_provider
 from calendars.models import Calendar, Event, CalendarAccount
 from django.db import transaction
 from django.utils import timezone
@@ -8,28 +8,30 @@ import logging
 logger = logging.getLogger(__name__)
 
 def sync_calendars(account: CalendarAccount):
-    icloud_calendars = get_calendars(account)
-    icloud_calendars_list = []
+    provider = get_provider(account.provider)
+    remote_calendars = provider.get_calendars(account)
+    remote_calendar_ids = []
 
     with transaction.atomic():
-        for icloud_calendar in icloud_calendars:
-            icloud_calendars_list.append(icloud_calendar['id'])
+        for remote_calendar in remote_calendars:
+            remote_calendar_ids.append(remote_calendar['id'])
             calendar, created = Calendar.objects.update_or_create(
-                remote_id=icloud_calendar['id'],
+                remote_id=remote_calendar['id'],
                 calendar_account=account,
                 defaults={
-                    'name': icloud_calendar['name'],
-                    'url': icloud_calendar['url'],
-                    'components': icloud_calendar['components'],
+                    'name': remote_calendar['name'],
+                    'url': remote_calendar['url'],
+                    'components': remote_calendar['components'],
                 }
             )
 
         account.calendars.exclude(
-            remote_id__in=icloud_calendars_list
+            remote_id__in=remote_calendar_ids
         ).delete()
 
 def sync_events(calendar: Calendar, force=False):
-    icloud_events = get_events(calendar)
+    provider = get_provider(calendar.calendar_account.provider)
+    remote_events = provider.get_events(calendar)
     synced_ids = []
 
     with transaction.atomic():
@@ -37,18 +39,18 @@ def sync_events(calendar: Calendar, force=False):
             (event.uid, event.recurrence_id): event
             for event in calendar.events.all()
         }
-        for icloud_event in icloud_events:
-            key = (icloud_event["uid"], icloud_event["recurrence_id"])
+        for remote_event in remote_events:
+            key = (remote_event["uid"], remote_event["recurrence_id"])
             local_event = local_events.get(key)
             if local_event:
-                if force or not icloud_event["etag"] or local_event.etag != icloud_event["etag"]:
-                    for field, value in icloud_event.items():
+                if force or not remote_event["etag"] or local_event.etag != remote_event["etag"]:
+                    for field, value in remote_event.items():
                         setattr(local_event, field, value)
                     local_event.save()
             else:
                 local_event = Event.objects.create(
                     calendar=calendar,
-                    **icloud_event
+                    **remote_event
                 )
             synced_ids.append(local_event.id)
         calendar.events.exclude(id__in=synced_ids).delete()
