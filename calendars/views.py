@@ -101,13 +101,13 @@ class EventViewSet(viewsets.ReadOnlyModelViewSet):
 
             if key in processed_resources:
                 continue
-            if key not in processed_resources:
-                occurrences = expand_event(
-                    recurring_event,
-                    start_with_time,
-                    end_with_time
-                )
-                processed_resources.add(key)
+
+            occurrences = expand_event(
+                recurring_event,
+                start_with_time,
+                end_with_time
+            )
+            processed_resources.add(key)
 
             serializer = EventOccurrenceSerializer(occurrences, many=True)
             events.extend(serializer.data)

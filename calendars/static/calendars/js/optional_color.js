@@ -7,21 +7,6 @@
  * ils fonctionnent ainsi pour toutes les lignes de la liste.
  */
 
-document.addEventListener("input", (event) => {
-    const picker = event.target;
-
-    if (!picker.matches(
-        ".optional-color-widget input[type='color']"
-    )) {
-        return;
-    }
-
-    const container = picker.closest(".optional-color-widget");
-    const checkbox = container.querySelector("input[type='checkbox']");
-
-    checkbox.checked = false;
-});
-
 // Une couleur choisie à la main désactive le mode automatique.
 function handleColorChange(event) {
     const picker = event.target;

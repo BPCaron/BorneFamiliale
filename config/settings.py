@@ -25,11 +25,17 @@ load_dotenv(BASE_DIR / '.env')
 SECRET_KEY = os.getenv('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-# À faire avant de brancher la borne au réseau : lire DEBUG et ALLOWED_HOSTS
-# depuis le .env, avec DEBUG=False par défaut.
-DEBUG = True
+# Désactivé par défaut : un .env incomplet ne doit jamais exposer les pages
+# d'erreur détaillées. En développement, mettre DJANGO_DEBUG=True.
+DEBUG = os.getenv('DJANGO_DEBUG', 'False').strip().lower() == 'true'
 
-ALLOWED_HOSTS = []
+# Adresses par lesquelles on peut joindre Django, séparées par des virgules.
+# Exemple : DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv('DJANGO_ALLOWED_HOSTS', '').split(',')
+    if host.strip()
+]
 
 
 # Application definition
