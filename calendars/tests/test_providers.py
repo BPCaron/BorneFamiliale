@@ -30,6 +30,3 @@ class CalendarProviderTest(SimpleTestCase):
             IncompleteProvider()
 
 
-
-# test_unimplemented_provider	Refuse un fournisseur connu mais non implémenté
-# test_incomplete_provider	Empêche l'instanciation d'une classe abstraite incomplète

@@ -1,7 +1,7 @@
 from django.db import models
 from django.core.validators import RegexValidator
 from django.conf import settings
-
+from .services.crypto import encrypt, decrypt
 
 hex_color_validator = RegexValidator(
     regex=r"\A#[0-9A-Fa-f]{6}\Z",
@@ -11,6 +11,9 @@ hex_color_validator = RegexValidator(
 class CalendarProvider(models.TextChoices):
     ICLOUD = "icloud", "iCloud"
     GOOGLE = "google", "Google Calendar"
+
+class CalendarCredentialName(models.TextChoices):
+    PASSWORD = "password", "Mot de passe"
 
 class CalendarAccount(models.Model):
     user = models.ForeignKey(
@@ -38,6 +41,32 @@ class CalendarAccount(models.Model):
 
     def __str__(self):
         return self.effective_name
+
+    def set_credential(self, name: str, value: str) -> None:
+        name = CalendarCredentialName(name)
+
+        if not value:
+            raise ValueError("La valeur de l'identifiant ne peut pas être vide.")
+
+        self.credentials.update_or_create(
+            name=name,
+            defaults={
+                "encrypted_value": encrypt(value),
+            },
+        )
+
+    def get_credential(self, name: str) -> str:
+        name = CalendarCredentialName(name)
+
+        try:
+            credential = self.credentials.get(name=name)
+        except CalendarCredential.DoesNotExist:
+            raise ValueError(
+                f"L'identifiant '{name}' est absent "
+                f"pour le compte '{self.effective_name}'."
+            ) from None
+
+        return credential.get_value()
 
     @property
     def effective_name(self):
@@ -120,3 +149,31 @@ class Event(models.Model):
 
     def __str__(self):
         return self.title
+
+class CalendarCredential(models.Model):
+    calendar_account = models.ForeignKey(
+        CalendarAccount, on_delete=models.CASCADE,related_name="credentials" )
+    name = models.CharField(
+        max_length=100,
+        choices=CalendarCredentialName.choices,
+    )
+    encrypted_value = models.TextField(editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["calendar_account", "name"],
+                name="unique_calendar_credential"
+            )
+        ]
+
+    def set_value(self, value: str) -> None:
+        self.encrypted_value = encrypt(value)
+
+    def get_value(self) -> str:
+        return decrypt(self.encrypted_value)
+
+    def __str__(self):
+        return f"{self.calendar_account.effective_name} - {self.name}"

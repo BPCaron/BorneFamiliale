@@ -1,7 +1,19 @@
 from django.contrib import admin
-from .models import Calendar
+from .models import Calendar, CalendarAccount
 from .widgets import ColorInput, OptionalColorInput
 
+@admin.register(CalendarAccount)
+class CalendarAccountAdmin(admin.ModelAdmin):
+    list_display = ['id', 'effective_name', 'user', 'provider', 'email', 'is_active', "last_sync"]
+    list_filter = ["provider", 'is_active']
+    search_fields = [
+        "email",
+        "display_name",
+        "user__email",
+    ]
+    list_editable = ['is_active']
+    readonly_fields = ['last_sync', 'created_at']
+    ordering = ["provider", 'email']
 
 @admin.register(Calendar)
 class CalendarAdmin(admin.ModelAdmin):
@@ -9,6 +21,7 @@ class CalendarAdmin(admin.ModelAdmin):
 
     list_display = [
         "id",
+        "calendar_account",
         "display_name",
         "name",
         "color",
@@ -20,9 +33,16 @@ class CalendarAdmin(admin.ModelAdmin):
     list_filter = [
         "is_active",
         "last_sync",
+        'calendar_account',
     ]
 
-    search_fields = ["name", "display_name"]
+    search_fields = [
+        "name",
+        "display_name",
+        "calendar_account__email",
+        "calendar_account__user__email",
+        "calendar_account__display_name",
+    ]
 
     list_editable = ["is_active", "color", "text_color", "display_name"]
 
@@ -32,6 +52,7 @@ class CalendarAdmin(admin.ModelAdmin):
         "url",
         "components",
         "last_sync",
+        "calendar_account",
     ]
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):

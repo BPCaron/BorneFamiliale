@@ -1,9 +1,12 @@
 import caldav
 from django.conf import settings
 from icalendar import Calendar as ICalendar
-from datetime import datetime
-from django.utils import timezone
-from calendars.models import CalendarAccount, CalendarProvider, Calendar
+from calendars.models import (
+    Calendar,
+    CalendarAccount,
+    CalendarProvider,
+    CalendarCredentialName,
+)
 
 from .ical_utils import is_all_day_event, get_event_end, normalize_recurrence_id
 
@@ -14,13 +17,14 @@ def get_client(account: CalendarAccount):
     if account.provider != CalendarProvider.ICLOUD:
         raise ValueError("Le fournisseur doit être iCloud.")
 
-    if account.email != settings.APPLE_EMAIL:
-        raise ValueError("Aucun identifiant configuré pour ce compte iCloud.")
+    password = account.get_credential(
+        CalendarCredentialName.PASSWORD
+    )
 
     return caldav.get_davclient(
         url=ICLOUD_CALDAV_URL,
         username=account.email,
-        password=settings.APPLE_APP_PASSWORD,
+        password=password,
         features="icloud",
     )
 
@@ -50,13 +54,8 @@ def get_events(calendar: Calendar):
             cal_id=calendar.remote_id
         )
 
-        tz = timezone.get_default_timezone()
-        now = timezone.localtime()
-        start = datetime(now.year, 1, 1, tzinfo=tz)
-
         events = remote_calendar.search(
             event=True,
-            start=start,
             expand=False,
         )
 

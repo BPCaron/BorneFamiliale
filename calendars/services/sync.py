@@ -10,6 +10,13 @@ logger = logging.getLogger(__name__)
 def sync_calendars(account: CalendarAccount):
     provider = get_provider(account.provider)
     remote_calendars = provider.get_calendars(account)
+
+    if not remote_calendars and account.calendars.exists():
+        raise ValueError(
+            "Réponse distante vide : synchronisation annulée "
+            "pour protéger les calendriers locaux."
+        )
+
     remote_calendar_ids = []
 
     with transaction.atomic():
@@ -32,6 +39,16 @@ def sync_calendars(account: CalendarAccount):
 def sync_events(calendar: Calendar, force=False):
     provider = get_provider(calendar.calendar_account.provider)
     remote_events = provider.get_events(calendar)
+
+    # Les événements sont un miroir du fournisseur : une réponse vide est
+    # acceptée. Une panne lève une exception avant d'arriver ici.
+    if not remote_events and calendar.events.exists():
+        logger.warning(
+            "Réponse distante vide pour le calendrier %s : "
+            "suppression des événements locaux.",
+            calendar.name,
+        )
+
     synced_ids = []
 
     with transaction.atomic():
@@ -69,6 +86,7 @@ def sync_account(account: CalendarAccount, force: bool = False):
                 success.append({
                     "id": calendar.id,
                     "name": calendar.name,
+                    "type": "calendar",
                 })
             except Exception:
                 logger.exception(
@@ -78,6 +96,7 @@ def sync_account(account: CalendarAccount, force: bool = False):
                 failed.append({
                     "id": calendar.id,
                     "name": calendar.name,
+                    "type": "calendar",
                 })
     if not failed:
         account.last_sync = timezone.now()
