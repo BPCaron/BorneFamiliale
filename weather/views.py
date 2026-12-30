@@ -7,6 +7,8 @@ from .serializers import WeatherSerializer
 from .services.weather import get_weather
 
 
+# Météo actuelle du lieu par défaut. En # et non en docstring, car l'API
+# navigable de DRF affiche publiquement les docstrings.
 class CurrentWeatherView(APIView):
 
     def get(self, request):

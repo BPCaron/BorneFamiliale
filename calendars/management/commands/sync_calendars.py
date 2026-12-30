@@ -3,6 +3,13 @@ from calendars.services.sync import sync_all, sync_account
 from calendars.models import CalendarAccount
 
 class Command(BaseCommand):
+    """
+    Commande de synchronisation, à lancer à la main ou par une tâche planifiée.
+
+        python manage.py sync_calendars               tous les comptes actifs
+        python manage.py sync_calendars --account 1   un seul compte
+        python manage.py sync_calendars --force       ignore les ETag
+    """
     help = "Synchroniser tous les comptes actifs ou un compte précis."
 
     def handle(self, *args, **options):
@@ -15,6 +22,7 @@ class Command(BaseCommand):
             self.stdout.write(self.style.WARNING("Synchronisation forcée..."))
 
         if account_id is None:
+            # Une panne de compte est comptée, mais n'arrête pas les autres.
             result = sync_all(force=force)
         else:
             try:
@@ -28,6 +36,7 @@ class Command(BaseCommand):
                 )
 
             try:
+                # Un seul compte demandé : sa panne fait échouer la commande.
                 result = sync_account(account, force=force)
             except Exception as exc:
                 raise CommandError(
@@ -37,6 +46,7 @@ class Command(BaseCommand):
         success = result["success"]
         failed = result["failed"]
 
+        # "type" distingue un compte inaccessible d'un calendrier en échec.
         failed_accounts = [
             item for item in failed
             if item["type"] == "account"

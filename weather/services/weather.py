@@ -5,11 +5,19 @@ from requests.exceptions import RequestException
 import logging
 
 logger = logging.getLogger(__name__)
+# Durées en secondes. Trois entrées de cache par lieu :
+#   normale   météo récente, renvoyée sans appeler Open-Meteo
+#   backup    dernière météo connue, utilisée pendant une panne
+#   retry     présente après un échec, pour attendre avant de réessayer
+#
+# Sans réglage CACHES, Django garde ce cache en mémoire : il est vidé à
+# chaque redémarrage.
 CACHE_TIMEOUT = 15 * 60
 BACKUP_CACHE_TIMEOUT = 24 * 60 * 60
 RETRY_TIMEOUT = 60
 
 def get_backup_weather(backup_cache_key: str):
+    """Dernière météo connue, marquée comme périmée, ou None."""
     backup_weather = cache.get(backup_cache_key)
 
     if backup_weather is None:
@@ -21,6 +29,13 @@ def get_backup_weather(backup_cache_key: str):
     }
 
 def get_weather(location: WeatherLocation):
+    """
+    Météo d'un lieu, en limitant les appels à Open-Meteo.
+
+    Renvoie None si Open-Meteo est injoignable et qu'il n'y a pas de secours.
+    """
+    # Les coordonnées font partie de la clé : déplacer le lieu invalide
+    # automatiquement l'ancienne météo.
     cache_key = f"weather:{location.pk}:{location.latitude:.6f}:{location.longitude:.6f}"
     backup_cache_key = f"{cache_key}:backup"
     retry_cache_key = f"{cache_key}:retry"
@@ -30,6 +45,7 @@ def get_weather(location: WeatherLocation):
     if actual_weather is not None:
         return actual_weather
 
+    # Un échec récent : ne pas insister.
     if cache.get(retry_cache_key):
         return get_backup_weather(backup_cache_key)
 

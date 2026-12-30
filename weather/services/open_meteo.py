@@ -5,6 +5,11 @@ BASE_URL = "https://api.open-meteo.com/v1/forecast"
 
 
 def get_current_weather(location: WeatherLocation):
+    """
+    Interroge Open-Meteo et renomme les champs pour notre API.
+
+    Lève une RequestException en cas de panne ou de délai dépassé.
+    """
     latitude = location.latitude
     longitude = location.longitude
     params = {
@@ -19,6 +24,7 @@ def get_current_weather(location: WeatherLocation):
         params=params,
         timeout=10
     )
+    # Transforme une réponse 4xx ou 5xx en exception.
     response.raise_for_status()
 
     data = response.json()

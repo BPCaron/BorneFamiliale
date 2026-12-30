@@ -14,6 +14,7 @@ from calendars.models import (
 User = get_user_model()
 
 def dt(year, month, day, hour=0, minute=0):
+    """Date et heure de Toronto, avec fuseau."""
     return timezone.make_aware(
         datetime(year, month, day, hour, minute)
     )
@@ -24,6 +25,7 @@ def create_calendar_account(
     provider=CalendarProvider.ICLOUD,
     email="calendar-test@example.com",
 ):
+    """Crée un compte, et son utilisateur s'il n'est pas fourni."""
     if user is None:
         user = User.objects.create_user(
             email=email,
@@ -37,6 +39,7 @@ def create_calendar_account(
     )
 
 def create_calendars(account=None):
+    """Crée trois calendriers : les deux premiers actifs, le dernier inactif."""
     if account is None:
         account = create_calendar_account()
 
@@ -80,6 +83,7 @@ def create_event(calendar, uid, title, raw_data="", **kwargs):
     )
 
 def create_events(calendar_1, calendar_2, calendar_3):
+    """Crée des événements simples autour de la période du 10 au 17 janvier 2027."""
     event_1 = create_event(
         calendar=calendar_1,
         uid="test-event-1",
@@ -300,6 +304,11 @@ def create_ical_data(
     exdates=None,
     exceptions=None,
 ):
+    """
+    Construit un texte iCalendar à partir d'objets Python.
+
+    Pour écrire directement le texte des VEVENT, voir build_ical().
+    """
     ical = ICalendar()
     ical.add("prodid", "-//BorneFamiliale Tests//FR")
     ical.add("version", "2.0")
@@ -333,6 +342,10 @@ def create_ical_data(
     return ical.to_ical().decode("utf-8")
 
 def create_recurring_events(calendar_1, calendar_2, calendar_3):
+    """
+    Crée une série par cas : annuelle, hebdomadaire, COUNT, UNTIL, date exclue
+    et occurrence déplacée.
+    """
     event_23 = create_event(
         calendar=calendar_1,
         uid="test-event-23",

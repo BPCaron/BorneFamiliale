@@ -9,7 +9,18 @@ from .ical_utils import (
 
 
 
+# Interprétation des données iCalendar, commune à tous les fournisseurs.
+#
+#   parse_ical_resource    un fichier .ics      → liste d'événements
+#   └ parse_ical_event     un VEVENT            → champs du modèle Event
+#     └ parse_ical_component                    → partie commune, utilisée
+#                                                 aussi par recurrence.py
+#
+# Ce module ne doit rien savoir d'iCloud, de Google ou d'un autre service.
+
 def parse_ical_component(component: ICalEvent) -> dict:
+    """Lit les champs communs à un événement et à une occurrence calculée."""
+    # decoded() renvoie un objet Python (date, datetime, timedelta).
     start = component.decoded("DTSTART")
     end = component.decoded("DTEND", None)
     duration = component.decoded("DURATION", None)
@@ -37,10 +48,18 @@ def parse_ical_event(
     remote_url: str,
     etag: str | None,
 ) -> dict:
+    """
+    Ajoute à parse_ical_component() les champs propres à l'enregistrement.
+
+    Les clés du dictionnaire sont les champs du modèle Event : sync_events()
+    les y copie directement.
+    """
     rrule = component.get("RRULE")
     parsed_component = parse_ical_component(component)
     recurrence_id = parsed_component["recurrence_id"]
 
+    # RRULE est une règle (« chaque mardi »), RDATE une liste de dates. Une
+    # occurrence modifiée n'est pas elle-même une série.
     is_recurring = (
             recurrence_id == ""
             and (
@@ -73,6 +92,8 @@ def parse_ical_resource(
     modifiées. Tous ses VEVENT partagent donc le même UID.
     """
     ical = ICalendar.from_ical(raw_data)
+    # Une ressource à plusieurs UID ferait apparaître des événements en double
+    # ou en ferait disparaître : raw_data est déployé au complet, une fois.
     uids = set()
     events = []
 

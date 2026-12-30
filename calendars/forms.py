@@ -4,11 +4,13 @@ from .models import CalendarCredential
 
 
 class CalendarCredentialForm(forms.ModelForm):
+    """Saisie d'un secret, sans jamais afficher celui qui existe."""
     # Champ hors modèle : il reçoit le secret en clair, qui est chiffré
     # dans save() et n'est jamais renvoyé au navigateur.
     new_value = forms.CharField(
         label="Nouvelle valeur",
         required=False,
+        # Un mot de passe peut contenir des espaces au début ou à la fin.
         strip=False,
         widget=forms.PasswordInput(
             render_value=False,
@@ -33,6 +35,11 @@ class CalendarCredentialForm(forms.ModelForm):
             )
 
     def clean_new_value(self):
+        """
+        Obligatoire à la création, facultatif à la modification.
+
+        Django appelle automatiquement les méthodes nommées clean_<champ>.
+        """
         value = self.cleaned_data["new_value"]
 
         if not value and not self.instance.pk:
@@ -43,6 +50,7 @@ class CalendarCredentialForm(forms.ModelForm):
         return value
 
     def save(self, commit=True):
+        """Chiffre la nouvelle valeur. Un champ vide conserve l'ancienne."""
         value = self.cleaned_data.get("new_value")
 
         if value:

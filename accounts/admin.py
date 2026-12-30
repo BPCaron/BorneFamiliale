@@ -6,6 +6,7 @@ from .models import User
 
 @admin.register(User)
 class CustomUserAdmin(UserAdmin):
+    """Admin des utilisateurs, adapté à l'absence de nom d'utilisateur."""
     model = User
 
     ordering = ["email"]
@@ -45,6 +46,7 @@ class CustomUserAdmin(UserAdmin):
         }),
     )
 
+    # Formulaire de création seulement. fieldsets sert à la modification.
     add_fieldsets = (
         (None, {
             "classes": ("wide",),

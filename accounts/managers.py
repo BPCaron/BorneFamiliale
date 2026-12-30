@@ -2,6 +2,12 @@ from django.contrib.auth.models import BaseUserManager
 
 
 class UserManager(BaseUserManager):
+    """
+    Crée les utilisateurs par courriel.
+
+    Le gestionnaire standard de Django exige un nom d'utilisateur, que notre
+    modèle n'a pas.
+    """
     use_in_migrations = True
 
     def create_user(self, email, password=None, **extra_fields):
@@ -21,6 +27,9 @@ class UserManager(BaseUserManager):
         if password == "":
             raise ValueError("Le mot de passe ne peut pas être vide.")
 
+        # Enregistre une empreinte, jamais le mot de passe. Avec None, le compte
+        # existe mais ne peut pas se connecter, par exemple pour un membre de la
+        # famille qui a seulement des calendriers.
         user.set_password(password)
         user.save(using=self._db)
 

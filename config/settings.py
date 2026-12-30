@@ -21,9 +21,12 @@ load_dotenv(BASE_DIR / '.env')
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
+# Les secrets viennent du fichier .env, qui n'est jamais envoyé dans Git.
 SECRET_KEY = os.getenv('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
+# À faire avant de brancher la borne au réseau : lire DEBUG et ALLOWED_HOSTS
+# depuis le .env, avec DEBUG=False par défaut.
 DEBUG = True
 
 ALLOWED_HOSTS = []
@@ -103,6 +106,7 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+# Modèle utilisateur personnalisé : connexion par courriel (accounts/models.py).
 AUTH_USER_MODEL = "accounts.User"
 
 
@@ -111,10 +115,12 @@ AUTH_USER_MODEL = "accounts.User"
 
 LANGUAGE_CODE = 'fr-ca'
 
+# Fuseau d'affichage et de calcul des journées.
 TIME_ZONE = "America/Toronto"
 
 USE_I18N = True
 
+# Les dates avec heure sont enregistrées en UTC dans la base.
 USE_TZ = True
 
 
@@ -123,6 +129,9 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
+# Clé de chiffrement des identifiants de calendriers (services/crypto.py).
+# os.environ[...] bloque le démarrage si elle est absente. Si la clé est
+# perdue ou changée, les identifiants enregistrés deviennent illisibles.
 CALENDAR_ENCRYPTION_KEY = os.environ["CALENDAR_ENCRYPTION_KEY"]
 
 # Email
@@ -152,6 +161,7 @@ LOGGING = {
         },
     },
 
+    # Un journal par application, affiché dans la console à partir de INFO.
     "loggers": {
         "weather": {
             "handlers": ["console"],

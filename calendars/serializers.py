@@ -1,6 +1,9 @@
 from rest_framework import serializers
 from .models import Calendar, Event
 
+# Ces champs sont décrits côté React dans web/app/types/calendar.ts.
+# Une modification ici doit être reportée là-bas.
+
 class CalendarSerializer(serializers.ModelSerializer):
     effective_name = serializers.CharField(read_only=True)
 
@@ -9,6 +12,7 @@ class CalendarSerializer(serializers.ModelSerializer):
         fields = ['id', 'display_name', 'effective_name', 'name', 'components','is_active', 'last_sync', 'color', 'text_color']
 
 class EventSerializer(serializers.ModelSerializer):
+    """Événement simple, lu directement dans la base."""
     class Meta:
         model = Event
         fields = [
@@ -27,6 +31,13 @@ class EventSerializer(serializers.ModelSerializer):
         ]
 
 class EventOccurrenceSerializer(serializers.Serializer):
+    """
+    Occurrence calculée d'une série, sous forme de dictionnaire.
+
+    Elle n'existe pas dans la base, d'où un Serializer simple. Ses champs
+    doivent rester identiques à ceux d'EventSerializer, car l'API mélange les
+    deux dans la même liste.
+    """
     id = serializers.IntegerField()
     calendar = serializers.IntegerField()
     title = serializers.CharField(allow_blank=True)

@@ -1,3 +1,12 @@
+/*
+ * Comportement du champ OptionalColorInput dans l'admin (widgets.py).
+ * - Choisir une couleur décoche « Auto ».
+ * - Cocher « Auto » remet le sélecteur à noir.
+ *
+ * Les écouteurs sont posés sur le document entier, et non sur chaque champ :
+ * ils fonctionnent ainsi pour toutes les lignes de la liste.
+ */
+
 document.addEventListener("input", (event) => {
     const picker = event.target;
 
@@ -13,6 +22,7 @@ document.addEventListener("input", (event) => {
     checkbox.checked = false;
 });
 
+// Une couleur choisie à la main désactive le mode automatique.
 function handleColorChange(event) {
     const picker = event.target;
 
@@ -22,6 +32,7 @@ function handleColorChange(event) {
         return;
     }
 
+    // Remonte au conteneur pour agir seulement sur la case de ce champ.
     const container = picker.closest(".optional-color-widget");
 
     const checkbox = container.querySelector(
@@ -33,9 +44,12 @@ function handleColorChange(event) {
     }
 }
 
+// "input" suit chaque mouvement du sélecteur, "change" sa fermeture.
 document.addEventListener("input", handleColorChange);
 document.addEventListener("change", handleColorChange);
 
+// Le noir n'est qu'un repère visuel : si « Auto » est cochée, le serveur
+// enregistre une valeur vide.
 function handleAutomaticChange(event) {
     const checkbox = event.target;
 

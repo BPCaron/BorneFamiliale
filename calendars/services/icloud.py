@@ -12,6 +12,11 @@ ICLOUD_CALDAV_URL = "https://caldav.icloud.com/"
 
 
 def get_client(account: CalendarAccount):
+    """
+    Prépare la connexion CalDAV avec les identifiants du compte.
+
+    À utiliser avec "with", qui ferme la connexion à la fin.
+    """
     if account.provider != CalendarProvider.ICLOUD:
         raise ValueError("Le fournisseur doit être iCloud.")
 
@@ -23,13 +28,16 @@ def get_client(account: CalendarAccount):
         url=ICLOUD_CALDAV_URL,
         username=account.email,
         password=password,
+        # Adapte la bibliothèque aux particularités du serveur d'Apple.
         features="icloud",
     )
 
 
 
 def get_calendars(account: CalendarAccount):
+    """Liste les calendriers du compte, listes de rappels comprises."""
     with get_client(account) as client:
+        # Le « principal » est l'utilisateur connecté, au sens de CalDAV.
         principal = client.principal()
         calendars = principal.calendars()
         all_calendars = []
@@ -46,12 +54,15 @@ def get_calendars(account: CalendarAccount):
 
 
 def get_events(calendar: Calendar):
+    """Récupère tous les événements d'un calendrier, au format du modèle Event."""
     with get_client(calendar.calendar_account) as client:
         principal = client.principal()
         remote_calendar = principal.calendar(
             cal_id=calendar.remote_id
         )
 
+        # Pas de filtre de date : la synchronisation supprime tout ce qui est
+        # absent de cette réponse. expand=False garde les séries intactes.
         events = remote_calendar.search(
             event=True,
             expand=False,
@@ -59,6 +70,8 @@ def get_events(calendar: Calendar):
 
         formatted_events = []
         for event in events:
+            # extend et non append : une ressource peut donner plusieurs
+            # événements (une série et ses occurrences modifiées).
             formatted_events.extend(
                 parse_ical_resource(raw_data=event.data, remote_url=str(event.url), etag=event.etag)
             )

@@ -10,10 +10,13 @@ from .widgets import ColorInput, OptionalColorInput
 
 
 class CalendarCredentialInline(admin.TabularInline):
+    """Section « Identifiants » dans la fiche d'un compte."""
     model = CalendarCredential
     form = CalendarCredentialForm
     fields = ["name", "new_value"]
+    # Aucune ligne vide affichée d'office : on passe par « Ajouter ».
     extra = 0
+    # Au plus un identifiant par type.
     max_num = len(CalendarCredentialName.choices)
     verbose_name = "identifiant"
     verbose_name_plural = "identifiants"
@@ -35,6 +38,10 @@ class CalendarAccountAdmin(admin.ModelAdmin):
 
 @admin.register(Calendar)
 class CalendarAdmin(admin.ModelAdmin):
+    """
+    Réglages locaux des calendriers. Les données du fournisseur sont en
+    lecture seule, puisque la synchronisation les écraserait.
+    """
     ordering = ["name"]
 
     list_display = [
@@ -62,6 +69,7 @@ class CalendarAdmin(admin.ModelAdmin):
         "calendar_account__display_name",
     ]
 
+    # Modifiables directement dans la liste, sans ouvrir chaque calendrier.
     list_editable = ["is_active", "color", "text_color", "display_name"]
 
     readonly_fields = [
@@ -74,9 +82,11 @@ class CalendarAdmin(admin.ModelAdmin):
     ]
 
     def has_add_permission(self, request):
+        """Seule la synchronisation crée des calendriers."""
         return False
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):
+        """Remplace les champs texte des couleurs par des sélecteurs."""
         if db_field.name == "color":
             kwargs["widget"] = ColorInput
 
