@@ -23,10 +23,6 @@ load_dotenv(BASE_DIR / '.env')
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv('SECRET_KEY')
 
-# ICLOUD SETTINGS
-APPLE_EMAIL = os.getenv('APPLE_EMAIL')
-APPLE_APP_PASSWORD = os.getenv('APPLE_APP_PASSWORD')
-
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
