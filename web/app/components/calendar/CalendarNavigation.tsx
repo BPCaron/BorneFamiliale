@@ -10,6 +10,7 @@ interface CalendarNavigationProps {
     onToday: () => void;
 }
 
+/** Flèches et titre de la période. Toucher le titre ramène à aujourd'hui. */
 export default function CalendarNavigation({
     date,
     view,

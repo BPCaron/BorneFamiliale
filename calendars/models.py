@@ -32,6 +32,8 @@ class CalendarAccount(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        verbose_name = "Compte de calendrier"
+        verbose_name_plural = "Comptes de calendriers"
         constraints = [
             models.UniqueConstraint(
                 fields=["provider", "email"],

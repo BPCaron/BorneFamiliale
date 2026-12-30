@@ -1,16 +1,23 @@
 import type { CalendarEvent } from "~/types/calendar";
 import { format } from "date-fns";
 
+/** Position horizontale : index du premier jour et nombre de jours couverts. */
 interface AllDayEventSpan {
     startIndex: number;
     span: number;
 }
 
+/** Position complète d'un événement ; row est la rangée, à partir de 0. */
 interface AllDayEventPlacement extends AllDayEventSpan {
     event: CalendarEvent;
     row: number;
 }
 
+/**
+ * Calcule quels jours affichés un événement couvre.
+ * Un événement qui déborde de la semaine est coupé à ses limites.
+ * Renvoie null s'il n'est pas « journée entière » ou s'il est hors période.
+ */
 export function getAllDayEventSpan(
     event: CalendarEvent,
     days: Date[],
@@ -25,6 +32,8 @@ export function getAllDayEventSpan(
 
     days.forEach((day) => {
         const dayDate = format(day, "yyyy-MM-dd");
+        // En AAAA-MM-JJ, comparer les textes revient à comparer les dates.
+        // "<" et non "<=" : la date de fin est exclue.
         if ( dayDate >= startDate && dayDate < endDate) {
             eventDaysInSpan.push(day);
         }
@@ -40,6 +49,13 @@ export function getAllDayEventSpan(
     return { startIndex, span };
 }
 
+/**
+ * Attribue une rangée à chaque événement pour qu'aucun ne se chevauche.
+ *
+ * Exemple, du lundi au jeudi :
+ *   rangée 0 : [Camp  L M M] [Congé J]
+ *   rangée 1 :        [Visite M M]
+ */
 export function getAllDayEventLayout(
     events: CalendarEvent[],
     days: Date[],
@@ -60,6 +76,7 @@ export function getAllDayEventLayout(
         placements.push(allDayEvent);
     })
 
+    // Par jour de début, puis les plus longs d'abord, pour des rangées compactes.
     placements.sort((a, b) => {
         if (a.startIndex === b.startIndex) {
             return b.span - a.span;
@@ -68,13 +85,16 @@ export function getAllDayEventLayout(
         return a.startIndex - b.startIndex;
     });
 
+    // rowEnds[i] = index du premier jour libre de la rangée i.
     const rowEnds: number[] = [];
 
     placements.forEach((placement) => {
         const endIndex = placement.startIndex + placement.span
+        // Première rangée déjà libérée quand cet événement commence.
         const availableRow = rowEnds.findIndex(
             (rowEnd) => rowEnd <= placement.startIndex
         );
+        // Aucune rangée libre : on en ouvre une nouvelle.
         if (availableRow === -1) {
             rowEnds.push(endIndex)
             placement.row = rowEnds.length - 1;

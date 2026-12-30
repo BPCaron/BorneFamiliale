@@ -15,6 +15,7 @@ import {
     type LucideIcon,
 } from "lucide-react";
 
+/** Apparence d'un code météo, de jour et de nuit. */
 interface WeatherCondition {
     description: string;
     dayIcon: LucideIcon;
@@ -23,12 +24,14 @@ interface WeatherCondition {
     nightColor: string;
 }
 
+/** Apparence retenue après le choix entre jour et nuit. */
 interface WeatherConditionResult {
     description: string;
     icon: LucideIcon;
     iconColor: string;
 }
 
+/** Codes météo WMO renvoyés par Open-Meteo, associés à une icône. */
 export const WEATHER_CODES: Record<number, WeatherCondition> = {
     // Ciel
     0: {
@@ -250,6 +253,7 @@ export const WEATHER_CODES: Record<number, WeatherCondition> = {
     },
 };
 
+/** Icône et couleur d'un code. Un code inconnu donne un point d'interrogation. */
 export function getWeatherCondition(weatherCode: number, isDay: boolean): WeatherConditionResult {
     const entry = WEATHER_CODES[weatherCode];
 

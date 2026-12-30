@@ -30,6 +30,7 @@ interface CalendarBodyProps {
     onToggleAll: (selectAll: boolean) => void;
 }
 
+/** Assemble la page du calendrier : en-tête, légende et vue choisie. */
 export default function CalendarBody({
     events,
     calendars,
@@ -73,6 +74,8 @@ export default function CalendarBody({
                 />
             )}
             
+            {/* Liste brute de tous les événements, dans toutes les vues. C'est le seul
+                    affichage des événements avec heures, et des vues jour et mois. */}
             {events.map((event) => {
                 const backgroundColor = calendars.find(
                     (calendar) => calendar.id === event.calendar

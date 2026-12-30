@@ -7,6 +7,7 @@ interface CalendarDayHeaderProps {
     isToday: boolean;
 }
 
+/** En-tête d'une colonne : jour abrégé et numéro, encerclé si c'est aujourd'hui. */
 export default function CalendarDayHeader({ date, isToday }: CalendarDayHeaderProps) {
     return (
         <div className={`flex flex-col items-center py-2 gap-1 border-l border-b border-border ${isWeekend(date) ? "bg-muted/30" : "bg-background"}`}>

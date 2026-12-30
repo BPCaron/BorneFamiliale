@@ -10,12 +10,19 @@ import {
     isCalendarView,
     navigateDate
 } from "~/utils/calendar/dates";
-import { getSelectedCalendarIds } from "~/utils/calendar/filters";
+import { getEventCalendars, getSelectedCalendarIds } from "~/utils/calendar/filters";
 
 import type { CalendarView } from "~/types/calendar";
 
 import CalendarBody from "../views/CalendarBody";
 
+/**
+ * Prépare les données du calendrier, côté serveur.
+ *
+ * L'état de la page vit dans l'URL : ?date=2027-01-12&view=week&calendars=1,4
+ * Chaque changement de paramètre relance ce loader, donc recharge les
+ * événements. Un paramètre absent ou invalide prend une valeur par défaut.
+ */
 export async function loader({ request }: Route.LoaderArgs) {
     const url = new URL(request.url);
 
@@ -23,6 +30,8 @@ export async function loader({ request }: Route.LoaderArgs) {
     const viewParam = url.searchParams.get("view");
     const calendarsParam = url.searchParams.get("calendars");
 
+    // Le format fr-CA donne AAAA-MM-JJ. Le fuseau est fixé pour que « aujourd'hui »
+    // soit celui de la famille, même si le serveur est en UTC.
     const today = new Intl.DateTimeFormat("fr-CA", {
         timeZone: "America/Toronto",
         year: "numeric",
@@ -40,9 +49,10 @@ export async function loader({ request }: Route.LoaderArgs) {
 
     const calendars = await getCalendars();
 
-    const availableCalendarIds = calendars.filter((calendar) => calendar.is_active && calendar.components.includes("VEVENT")).map((calendar) => calendar.id);
+    const availableCalendarIds = getEventCalendars(calendars).map((calendar) => calendar.id);
     const selectedCalendarIds = getSelectedCalendarIds(calendarsParam, availableCalendarIds)
 
+    // "end" est exclu : une semaine va du lundi au lundi suivant.
     const { start, end } = getDateRange(date, view);
 
     const events = selectedCalendarIds.length === 0 ? [] : await getEvents(start, end, selectedCalendarIds);
@@ -50,6 +60,10 @@ export async function loader({ request }: Route.LoaderArgs) {
     return { events, calendars, date, view, selectedCalendarIds, today };
 }
 
+/**
+ * Relie l'URL à l'affichage. Les fonctions handle... ne modifient aucun état
+ * local : elles changent l'URL, et le loader fournit les nouvelles données.
+ */
 export default function CalendarRoute({
     loaderData,
 }: Route.ComponentProps) {
@@ -64,6 +78,7 @@ export default function CalendarRoute({
         setSearchParams( params );
     };
 
+    // Sans paramètre "date", le loader utilise la date du jour.
     const handleToday = () => {
         const params = new URLSearchParams(searchParams);
 
@@ -97,6 +112,7 @@ export default function CalendarRoute({
     const handleToggleAll = (selectAll: boolean) => {
         const params = new URLSearchParams(searchParams);
 
+        // Paramètre absent = tous les calendriers ; paramètre vide = aucun.
         if (selectAll) {
             params.delete("calendars");
         } else {

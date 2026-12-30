@@ -1,5 +1,4 @@
 import caldav
-from django.conf import settings
 from icalendar import Calendar as ICalendar
 from calendars.models import (
     Calendar,

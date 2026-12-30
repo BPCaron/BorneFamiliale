@@ -12,6 +12,15 @@ import { frCA } from "date-fns/locale";
 import type { DateRange, CalendarView } from "~/types/calendar";
 
 
+/*
+ * Convention du projet : les dates circulent en texte AAAA-MM-JJ et ne
+ * deviennent des objets Date que pour les calculs.
+ *
+ * parseISO("2027-01-12") donne minuit en heure LOCALE, alors que
+ * new Date("2027-01-12") donne minuit UTC, soit la veille au Québec.
+ */
+
+/** Vérifie le format, puis que la date existe (refuse 2027-02-30). */
 export function isValidCalendarDate(
     value: string | null,
 ): boolean {
@@ -22,6 +31,10 @@ export function isValidCalendarDate(
     return isValid(parseISO(value));
 }
 
+/**
+ * Garde de type : si le résultat est vrai, TypeScript sait que "value"
+ * est un CalendarView et non un texte quelconque.
+ */
 export function isCalendarView(
     value: string | null,
 ): value is CalendarView {
@@ -31,8 +44,10 @@ export function isCalendarView(
 }
 
 
+/** Semaine contenant la date, du lundi inclus au lundi suivant exclu. */
 export function getWeekRange(date: string): DateRange {
     const parsedDate = parseISO(date);
+    // 0 = dimanche, 1 = lundi.
     const start = startOfWeek(parsedDate, { weekStartsOn: 1 });
     const end = addDays(start, 7);
     return {
@@ -61,6 +76,7 @@ export function getMonthRange(date: string): DateRange {
     };
 }
 
+/** Période à demander à l'API selon la vue affichée. */
 export function getDateRange(
     date: string,
     view: CalendarView,
@@ -77,6 +93,10 @@ export function getDateRange(
     }
 }
 
+/**
+ * Date obtenue avec les flèches : -1 recule, 1 avance d'une période.
+ * addMonths s'ajuste aux mois courts : 31 janvier + 1 mois = fin février.
+ */
 export function navigateDate(
     date: string,
     view: CalendarView,
@@ -95,6 +115,7 @@ export function navigateDate(
     } 
 }
 
+/** Titre de la période affichée, par exemple « 11 – 17 janvier 2027 ». */
 export function getPeriodLabel(
     date: string,
     view: CalendarView,
@@ -105,8 +126,10 @@ export function getPeriodLabel(
         case "week": {
             const { start, end } = getWeekRange(date);
             const startDate = parseISO(start);
+            // La fin est exclue : on recule d'un jour pour afficher le dimanche.
             const endDate = addDays(parseISO(end), -1);
 
+            // On ne répète le mois et l'année que s'ils diffèrent.
             if (startDate.getFullYear() !== endDate.getFullYear()) {
                 return `${format(startDate, "d MMMM yyyy", { locale: frCA })} – ${format(endDate, "d MMMM yyyy", { locale: frCA })}`;
             }
@@ -124,6 +147,7 @@ export function getPeriodLabel(
     }   
 }
 
+/** Les sept jours de la semaine, du lundi au dimanche. */
 export function getWeekDays(date: string): Date[] {
     const { start } = getWeekRange(date);
     const weekStart = parseISO(start);

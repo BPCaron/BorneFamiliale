@@ -1,6 +1,23 @@
 from django.contrib import admin
-from .models import Calendar, CalendarAccount
+from .forms import CalendarCredentialForm
+from .models import (
+    Calendar,
+    CalendarAccount,
+    CalendarCredential,
+    CalendarCredentialName,
+)
 from .widgets import ColorInput, OptionalColorInput
+
+
+class CalendarCredentialInline(admin.TabularInline):
+    model = CalendarCredential
+    form = CalendarCredentialForm
+    fields = ["name", "new_value"]
+    extra = 0
+    max_num = len(CalendarCredentialName.choices)
+    verbose_name = "identifiant"
+    verbose_name_plural = "identifiants"
+
 
 @admin.register(CalendarAccount)
 class CalendarAccountAdmin(admin.ModelAdmin):
@@ -14,6 +31,7 @@ class CalendarAccountAdmin(admin.ModelAdmin):
     list_editable = ['is_active']
     readonly_fields = ['last_sync', 'created_at']
     ordering = ["provider", 'email']
+    inlines = [CalendarCredentialInline]
 
 @admin.register(Calendar)
 class CalendarAdmin(admin.ModelAdmin):
@@ -54,6 +72,9 @@ class CalendarAdmin(admin.ModelAdmin):
         "last_sync",
         "calendar_account",
     ]
+
+    def has_add_permission(self, request):
+        return False
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):
         if db_field.name == "color":

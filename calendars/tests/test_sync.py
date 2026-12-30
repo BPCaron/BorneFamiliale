@@ -163,6 +163,48 @@ class CalendarSyncTest(TestCase):
             self.account_1
         )
 
+    def test_sync_preserves_local_customizations(self):
+        # Un calendrier partagé en double est désactivé dans l'admin :
+        # la synchronisation ne doit jamais le réactiver.
+        customizations = {
+            "is_active": False,
+            "display_name": "Famille (copie)",
+            "color": "#112233",
+            "text_color": "#FFFFFF",
+        }
+        Calendar.objects.filter(pk=self.calendar_1.pk).update(
+            **customizations
+        )
+
+        remote_calendars = [
+            {
+                "id": calendar.remote_id,
+                "name": f"{calendar.name} renommé",
+                "url": calendar.url,
+                "components": calendar.components,
+            }
+            for calendar in self.account_1.calendars.all()
+        ]
+
+        with patch("calendars.services.sync.get_provider") as mock_get_provider:
+            mock_provider = mock_get_provider.return_value
+            mock_provider.get_calendars.return_value = remote_calendars
+
+            sync_calendars(self.account_1)
+
+        self.calendar_1.refresh_from_db()
+
+        # Le nom distant change : la synchronisation a bien eu lieu.
+        self.assertEqual(self.calendar_1.name, "Test Calendar 1 renommé")
+
+        for field, value in customizations.items():
+            with self.subTest(field=field):
+                self.assertEqual(getattr(self.calendar_1, field), value)
+
+        # Un calendrier actif reste actif.
+        self.calendar_2.refresh_from_db()
+        self.assertTrue(self.calendar_2.is_active)
+
     def test_sync_preserves_calendars_on_provider_failure(self):
         with patch("calendars.services.sync.get_provider") as mock_get_provider:
             mock_provider = mock_get_provider.return_value

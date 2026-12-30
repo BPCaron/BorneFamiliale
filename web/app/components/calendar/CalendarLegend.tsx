@@ -1,5 +1,6 @@
 import type { Calendar } from "~/types/calendar";
 import { Button } from "~/components/ui/button";
+import { getEventCalendars } from "~/utils/calendar/filters";
 import { getContrastColor } from "~/utils/colors";
 import { CircleCheck, Circle, ListChecks, ListX } from "lucide-react";
 
@@ -10,8 +11,13 @@ interface CalendarLegendProps {
     onToggleAll: (selectAll: boolean) => void;
 }
 
+/**
+ * Légende cliquable : chaque bouton affiche ou masque un calendrier.
+ * La sélection appartient à la route (dans l'URL) ; ce composant ne fait que
+ * l'afficher et signaler les clics.
+ */
 export default function CalendarLegend({ calendars, selectedCalendarIds, onToggleCalendar, onToggleAll }: CalendarLegendProps) {
-    const activeCalendars = calendars.filter((calendar) => calendar.is_active && calendar.components.includes("VEVENT"));
+    const activeCalendars = getEventCalendars(calendars);
     const isSelectedCalendar = (calendarId: number) => selectedCalendarIds.includes(calendarId);
     const allSelected = activeCalendars.length > 0 &&
         activeCalendars.every(

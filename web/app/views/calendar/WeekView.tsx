@@ -12,11 +12,17 @@ interface WeekViewProps {
     calendars: Calendar[];
 }
 
+/**
+ * Grille de la semaine : en-têtes des jours et événements d'une journée
+ * entière. Les événements avec heures n'y sont pas encore placés.
+ */
 export default function WeekView({ date, today, events, calendars}: WeekViewProps) {
     const days = getWeekDays(date)
+    // Comparaison en texte : "today" vient du serveur, au fuseau de Toronto.
     const isToday = (day: Date) => format(day, "yyyy-MM-dd") === today;
     return (
         <div className="grid grid-cols-[64px_repeat(7,minmax(0,1fr))] mx-3 border border-border rounded-lg overflow-hidden">
+            {/* Coin vide au-dessus de la colonne des libellés. */}
             <div />
 
             {days.map((day) => (

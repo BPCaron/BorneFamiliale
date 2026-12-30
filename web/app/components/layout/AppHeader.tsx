@@ -7,6 +7,10 @@ interface AppHeaderProps {
     right?: ReactNode;
 }
 
+/**
+ * En-tête en trois zones. L'heure et la météo sont toujours à gauche ;
+ * chaque page fournit ce qu'elle veut au centre et à droite.
+ */
 export default function AppHeader({
     center,
     right,

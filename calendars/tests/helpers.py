@@ -13,6 +13,8 @@ from calendars.models import (
 
 User = get_user_model()
 
+REMOTE_URL = "https://example.com/calendars/1/event.ics"
+
 
 def dt(year, month, day, hour=0, minute=0):
     return timezone.make_aware(
@@ -469,3 +471,14 @@ def create_recurring_events(calendar_1, calendar_2, calendar_3):
         "event_28": event_28,
         "event_28_exception": event_28_exception,
     }
+
+
+def build_ical(*events):
+    """Construit une ressource iCalendar à partir des lignes de VEVENT."""
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Tests//FR"]
+
+    for event in events:
+        lines += ["BEGIN:VEVENT", *event.strip().splitlines(), "END:VEVENT"]
+
+    lines.append("END:VCALENDAR")
+    return "\r\n".join(line.strip() for line in lines) + "\r\n"

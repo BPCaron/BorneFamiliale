@@ -1,0 +1,101 @@
+from icalendar import Event as ICalEvent
+from icalendar import Calendar as ICalendar
+
+from .ical_utils import (
+    is_all_day_event,
+    get_event_end,
+    normalize_recurrence_id,
+)
+
+
+
+def parse_ical_component(component: ICalEvent) -> dict:
+    start = component.decoded("DTSTART")
+    end = component.decoded("DTEND", None)
+    duration = component.decoded("DURATION", None)
+    is_all_day = is_all_day_event(start)
+    recurrence_id = component.decoded("RECURRENCE-ID", None)
+    end = get_event_end(start, end, duration, is_all_day)
+
+
+    return {
+        'title': str(component.get("SUMMARY", "")),
+        'location': str(component.get("LOCATION", "")),
+        'description': str(component.get("DESCRIPTION", "")),
+        'start': None if is_all_day else start,
+        'start_date': start if is_all_day else None,
+        'end': None if is_all_day else end,
+        'end_date': end if is_all_day else None,
+        'is_all_day': is_all_day,
+        "recurrence_id": normalize_recurrence_id(recurrence_id),
+    }
+
+
+def parse_ical_event(
+    component: ICalEvent,
+    raw_data: str,
+    remote_url: str,
+    etag: str | None,
+) -> dict:
+    rrule = component.get("RRULE")
+    parsed_component = parse_ical_component(component)
+    recurrence_id = parsed_component["recurrence_id"]
+
+    is_recurring = (
+            recurrence_id == ""
+            and (
+                    rrule is not None
+                    or component.get("RDATE") is not None
+            )
+    )
+
+    return {
+        **parsed_component,
+        'uid': str(component.get("UID")),
+        'rrule': rrule.to_ical().decode("utf-8") if rrule else '',
+        'remote_url': remote_url,
+        "etag": etag or "",
+        'is_recurring': is_recurring,
+        'raw_data': raw_data,
+    }
+
+
+def parse_ical_resource(
+    raw_data: str,
+    remote_url: str,
+    etag: str | None,
+) -> list[dict]:
+    """
+    Convertit UNE ressource iCalendar (un fichier .ics), pas un calendrier
+    entier.
+
+    Elle contient un événement simple, ou une série et ses occurrences
+    modifiées. Tous ses VEVENT partagent donc le même UID.
+    """
+    ical = ICalendar.from_ical(raw_data)
+    uids = set()
+    events = []
+
+    for component in ical.walk("VEVENT"):
+        uid = component.get("UID")
+
+        if uid is None or not str(uid).strip():
+            raise ValueError("Un événement iCalendar n'a pas d'UID.")
+
+        uids.add(str(uid))
+
+        if len(uids) > 1:
+            raise ValueError(
+                "Une ressource iCalendar doit contenir un seul UID."
+            )
+
+        events.append(
+            parse_ical_event(
+                component=component,
+                raw_data=raw_data,
+                remote_url=remote_url,
+                etag=etag,
+            )
+        )
+
+    return events

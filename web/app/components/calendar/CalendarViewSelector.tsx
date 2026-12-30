@@ -18,6 +18,7 @@ interface CalendarViewSelectorProps {
 }
 
 
+/** Menu déroulant : jour, semaine ou mois. */
 export default function CalendarViewSelector({
     view,
     onViewChange,
@@ -38,6 +39,7 @@ export default function CalendarViewSelector({
             <DropdownMenuGroup>
             <DropdownMenuLabel>Vue du calendrier</DropdownMenuLabel>
             <DropdownMenuRadioGroup value={view} onValueChange={(value) => {
+                    // Le menu renvoie une valeur non typée : on la valide.
                     if (isCalendarView(value)) {
                         onViewChange(value);
                 }}}>

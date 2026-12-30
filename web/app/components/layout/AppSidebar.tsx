@@ -13,6 +13,7 @@ import {
     Settings,
 } from "lucide-react";
 
+// Menu prévu à terme. Le filtre plus bas ne montre que les pages existantes.
 const navigationItems = [
     { label: "Accueil", to: "/", icon: House },
     { label: "Calendrier", to: "/calendar", icon: CalendarDays },
@@ -30,6 +31,7 @@ export default function AppSidebar() {
 
             <nav className="flex flex-col gap-2">
                 {navigationItems
+                    // À compléter quand une nouvelle page est créée.
                     .filter((item) =>
                         ["/", "/calendar"].includes(item.to)
                     )
@@ -37,6 +39,7 @@ export default function AppSidebar() {
                         <NavLink
                             key={item.to}
                             to={item.to}
+                            // Sans "end", Accueil serait actif partout : toute URL commence par "/".
                             end={item.to === "/"}
                             className={({ isActive }) =>
                                 `flex min-h-14 flex-col items-center

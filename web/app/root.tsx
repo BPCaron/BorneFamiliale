@@ -10,6 +10,7 @@ import {
 import type { Route } from "./+types/root";
 import "./app.css";
 
+// Balises <link> ajoutées dans le <head> de toutes les pages.
 export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
   {
@@ -23,6 +24,10 @@ export const links: Route.LinksFunction = () => [
   },
 ];
 
+/**
+ * Squelette HTML commun à toutes les pages. Il entoure aussi
+ * l'ErrorBoundary, donc les pages d'erreur gardent les styles.
+ */
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr-CA">
@@ -41,10 +46,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 
+// <Outlet /> est l'emplacement où s'affiche la route active.
 export default function App() {
   return <Outlet />;
 }
 
+/**
+ * Page affichée quand un loader ou un composant lève une erreur non gérée,
+ * par exemple si l'API Django ne répond pas.
+ */
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   let message = "Oops!";
   let details = "An unexpected error occurred.";
