@@ -1,13 +1,12 @@
 import caldav
-from icalendar import Calendar as ICalendar
 from calendars.models import (
     Calendar,
     CalendarAccount,
     CalendarProvider,
     CalendarCredentialName,
 )
+from calendars.services.ical_parser import parse_ical_resource
 
-from .ical_utils import is_all_day_event, get_event_end, normalize_recurrence_id
 
 ICLOUD_CALDAV_URL = "https://caldav.icloud.com/"
 
@@ -60,45 +59,11 @@ def get_events(calendar: Calendar):
 
         formatted_events = []
         for event in events:
-            ical = ICalendar.from_ical(event.data)
+            formatted_events.extend(
+                parse_ical_resource(raw_data=event.data, remote_url=str(event.url), etag=event.etag)
+            )
 
-            for component in ical.walk("VEVENT"):
-                start = component.decoded("DTSTART")
-                end = component.decoded("DTEND", None)
-                duration = component.decoded("DURATION", None)
-                is_all_day = is_all_day_event(start)
-                recurrence_id = component.decoded("RECURRENCE-ID", None)
-                end = get_event_end(start, end, duration, is_all_day)
 
-                is_recurring = (
-                        recurrence_id is None
-                        and (
-                                component.get("RRULE") is not None
-                                or component.get("RDATE") is not None
-                        )
-                )
-                recurrence_id = normalize_recurrence_id(recurrence_id)
-
-                rrule = component.get("RRULE")
-
-                formatted_event = {
-                    'uid': str(component.get("UID")),
-                    'title': str(component.get("SUMMARY", "")),
-                    'location': str(component.get("LOCATION", "")),
-                    'description': str(component.get("DESCRIPTION", "")),
-                    'start': None if is_all_day else start,
-                    'start_date': start if is_all_day else None,
-                    'end': None if is_all_day else end,
-                    'end_date': end if is_all_day else None,
-                    'is_all_day': is_all_day,
-                    'rrule': rrule.to_ical().decode("utf-8") if rrule else '',
-                    'recurrence_id': recurrence_id,
-                    'remote_url': str(event.url),
-                    'raw_data': event.data,
-                    'etag': event.etag or '',
-                    'is_recurring': is_recurring,
-                }
-                formatted_events.append(formatted_event)
         return formatted_events
 
 

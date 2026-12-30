@@ -13,9 +13,6 @@ from calendars.models import (
 
 User = get_user_model()
 
-REMOTE_URL = "https://example.com/calendars/1/event.ics"
-
-
 def dt(year, month, day, hour=0, minute=0):
     return timezone.make_aware(
         datetime(year, month, day, hour, minute)
