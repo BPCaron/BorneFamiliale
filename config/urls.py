@@ -23,5 +23,6 @@ urlpatterns = [
     # /api/calendars/ et /api/events/
     path('api/', include('calendars.urls')),
     # /api/weather/current/
-    path('api/weather/', include('weather.urls'))
+    path('api/weather/', include('weather.urls')),
+    path("google/", include("calendars.oauth_urls")),
 ]

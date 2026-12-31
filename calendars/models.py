@@ -23,6 +23,7 @@ class CalendarProvider(models.TextChoices):
 class CalendarCredentialName(models.TextChoices):
     """Types de secrets permis. Toujours utiliser ces constantes."""
     PASSWORD = "password", "Mot de passe"
+    REFRESH_TOKEN = "refresh_token", "Refresh token"
 
 class CalendarAccount(models.Model):
     """Compte d'un membre de la famille chez un fournisseur."""
