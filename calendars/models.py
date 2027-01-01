@@ -1,7 +1,8 @@
-from django.db import models
-from django.core.validators import RegexValidator
 from django.conf import settings
-from .services.crypto import encrypt, decrypt
+from django.core.validators import RegexValidator
+from django.db import models
+
+from .services.crypto import decrypt, encrypt
 
 # Hiérarchie des modèles :
 #   User → CalendarAccount → Calendar → Event
@@ -12,21 +13,27 @@ hex_color_validator = RegexValidator(
     message="La couleur doit être au format #RRGGBB.",
 )
 
+
 class CalendarProvider(models.TextChoices):
     """
     Services de calendrier connus. Chacun doit avoir sa classe dans
     services/providers/registry.py pour être synchronisé.
     """
+
     ICLOUD = "icloud", "iCloud"
     GOOGLE = "google", "Google Calendar"
 
+
 class CalendarCredentialName(models.TextChoices):
     """Types de secrets permis. Toujours utiliser ces constantes."""
+
     PASSWORD = "password", "Mot de passe"
     REFRESH_TOKEN = "refresh_token", "Refresh token"
 
+
 class CalendarAccount(models.Model):
     """Compte d'un membre de la famille chez un fournisseur."""
+
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -38,12 +45,19 @@ class CalendarAccount(models.Model):
     )
     # Sert aussi d'identifiant de connexion chez le fournisseur.
     email = models.EmailField(max_length=254)
-    display_name = models.CharField(max_length=200, blank=True, default='')
+    display_name = models.CharField(max_length=200, blank=True, default="")
     # Un compte inactif est ignoré par la synchronisation.
     is_active = models.BooleanField(default=True, verbose_name="Est actif")
     # Avance seulement si tous les calendriers du compte ont réussi.
     last_sync = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    remote_account_id = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name="Identifiant externe du compte",
+    )
 
     class Meta:
         verbose_name = "Compte de calendrier"
@@ -51,8 +65,13 @@ class CalendarAccount(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["provider", "email"],
-                name="unique_account"
-            )
+                name="unique_account",
+            ),
+            models.UniqueConstraint(
+                fields=["provider", "remote_account_id"],
+                condition=models.Q(remote_account_id__isnull=False),
+                name="unique_remote_account",
+            ),
         ]
 
     def __str__(self):
@@ -85,8 +104,7 @@ class CalendarAccount(models.Model):
             credential = self.credentials.get(name=name)
         except CalendarCredential.DoesNotExist:
             raise ValueError(
-                f"L'identifiant '{name}' est absent "
-                f"pour le compte '{self.effective_name}'."
+                f"L'identifiant '{name}' est absent pour le compte '{self.effective_name}'."
             ) from None
 
         return credential.get_value()
@@ -94,10 +112,8 @@ class CalendarAccount(models.Model):
     @property
     def effective_name(self):
         """Nom choisi par la famille, sinon « Fournisseur - courriel »."""
-        return (
-                self.display_name.strip()
-                or f"{self.get_provider_display()} - {self.email}"
-        )
+        return self.display_name.strip() or f"{self.get_provider_display()} - {self.email}"
+
 
 class Calendar(models.Model):
     """
@@ -107,14 +123,15 @@ class Calendar(models.Model):
     display_name, is_active, color et text_color sont des réglages locaux que
     la synchronisation ne touche jamais.
     """
+
     calendar_account = models.ForeignKey(
-        CalendarAccount,
-        on_delete=models.CASCADE,
-        related_name="calendars"
+        CalendarAccount, on_delete=models.CASCADE, related_name="calendars"
     )
     remote_id = models.CharField(max_length=200)
     name = models.CharField(max_length=200, verbose_name="Nom du calendrier")
-    display_name = models.CharField(max_length=200, blank=True, default='', verbose_name="Nom d'affichage du calendrier")
+    display_name = models.CharField(
+        max_length=200, blank=True, default="", verbose_name="Nom d'affichage du calendrier"
+    )
     url = models.URLField(max_length=500)
     # Contenu accepté : "VEVENT" (événements), "VTODO" (rappels).
     components = models.JSONField(default=list)
@@ -126,7 +143,7 @@ class Calendar(models.Model):
         max_length=7,
         default="#CBD5E1",
         validators=[hex_color_validator],
-        verbose_name="Couleur des événements"
+        verbose_name="Couleur des événements",
     )
 
     # Vide = noir ou blanc, choisi par l'interface selon la couleur de fond.
@@ -135,7 +152,7 @@ class Calendar(models.Model):
         blank=True,
         default="",
         validators=[hex_color_validator],
-        verbose_name="Couleur des textes"
+        verbose_name="Couleur des textes",
     )
 
     def __str__(self):
@@ -157,6 +174,7 @@ class Calendar(models.Model):
         """Nom personnalisé s'il existe, sinon celui du fournisseur."""
         return (self.display_name or "").strip() or self.name
 
+
 class Event(models.Model):
     """
     Copie locale d'un événement du fournisseur (miroir en lecture seule).
@@ -165,12 +183,13 @@ class Event(models.Model):
     modifiées en occupe une autre. Les autres occurrences sont calculées à la
     demande par services/recurrence.py.
     """
+
     calendar = models.ForeignKey(Calendar, related_name="events", on_delete=models.CASCADE)
     # Identifiant iCalendar, partagé par une série et ses exceptions.
     uid = models.CharField(max_length=260)
-    title = models.CharField(max_length=200, blank=True, default='')
-    location = models.CharField(max_length=200, blank=True, default='')
-    description = models.TextField(blank=True, default='')
+    title = models.CharField(max_length=200, blank=True, default="")
+    location = models.CharField(max_length=200, blank=True, default="")
+    description = models.TextField(blank=True, default="")
     # Événement avec heures : start / end. Journée entière : start_date /
     # end_date, où la fin est exclue. Une seule des deux paires est remplie.
     start = models.DateTimeField(null=True, blank=True)
@@ -180,26 +199,26 @@ class Event(models.Model):
     is_all_day = models.BooleanField(default=False)
     # Vrai pour la série elle-même, faux pour ses occurrences modifiées.
     is_recurring = models.BooleanField(default=False)
-    rrule = models.TextField(blank=True, default='')
+    rrule = models.TextField(blank=True, default="")
     # Date d'origine de l'occurrence modifiée. Vide pour tout le reste.
-    recurrence_id = models.CharField(max_length=200, blank=True, default='')
+    recurrence_id = models.CharField(max_length=200, blank=True, default="")
     # Adresse de la ressource .ics, commune à une série et ses exceptions.
     remote_url = models.URLField(max_length=500)
     # Texte iCalendar complet, nécessaire au calcul des récurrences.
     raw_data = models.TextField()
     # Version chez le fournisseur : identique = rien à mettre à jour.
-    etag = models.CharField(max_length=200, blank=True, default='')
+    etag = models.CharField(max_length=200, blank=True, default="")
 
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["calendar", "uid", "recurrence_id"],
-                name="unique_event"
+                fields=["calendar", "uid", "recurrence_id"], name="unique_event"
             )
         ]
 
     def __str__(self):
         return self.title
+
 
 class CalendarCredential(models.Model):
     """
@@ -208,8 +227,10 @@ class CalendarCredential(models.Model):
     Table séparée de CalendarAccount pour qu'un secret ne soit jamais exposé
     par accident avec les données du compte.
     """
+
     calendar_account = models.ForeignKey(
-        CalendarAccount, on_delete=models.CASCADE,related_name="credentials" )
+        CalendarAccount, on_delete=models.CASCADE, related_name="credentials"
+    )
     name = models.CharField(
         max_length=100,
         choices=CalendarCredentialName.choices,
@@ -222,8 +243,7 @@ class CalendarCredential(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["calendar_account", "name"],
-                name="unique_calendar_credential"
+                fields=["calendar_account", "name"], name="unique_calendar_credential"
             )
         ]
 

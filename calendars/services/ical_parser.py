@@ -1,13 +1,11 @@
-from icalendar import Event as ICalEvent
 from icalendar import Calendar as ICalendar
+from icalendar import Event as ICalEvent
 
 from .ical_utils import (
-    is_all_day_event,
     get_event_end,
+    is_all_day_event,
     normalize_recurrence_id,
 )
-
-
 
 # Interprétation des données iCalendar, commune à tous les fournisseurs.
 #
@@ -17,6 +15,7 @@ from .ical_utils import (
 #                                                 aussi par recurrence.py
 #
 # Ce module ne doit rien savoir d'iCloud, de Google ou d'un autre service.
+
 
 def parse_ical_component(component: ICalEvent) -> dict:
     """Lit les champs communs à un événement et à une occurrence calculée."""
@@ -28,16 +27,15 @@ def parse_ical_component(component: ICalEvent) -> dict:
     recurrence_id = component.decoded("RECURRENCE-ID", None)
     end = get_event_end(start, end, duration, is_all_day)
 
-
     return {
-        'title': str(component.get("SUMMARY", "")),
-        'location': str(component.get("LOCATION", "")),
-        'description': str(component.get("DESCRIPTION", "")),
-        'start': None if is_all_day else start,
-        'start_date': start if is_all_day else None,
-        'end': None if is_all_day else end,
-        'end_date': end if is_all_day else None,
-        'is_all_day': is_all_day,
+        "title": str(component.get("SUMMARY", "")),
+        "location": str(component.get("LOCATION", "")),
+        "description": str(component.get("DESCRIPTION", "")),
+        "start": None if is_all_day else start,
+        "start_date": start if is_all_day else None,
+        "end": None if is_all_day else end,
+        "end_date": end if is_all_day else None,
+        "is_all_day": is_all_day,
         "recurrence_id": normalize_recurrence_id(recurrence_id),
     }
 
@@ -60,22 +58,16 @@ def parse_ical_event(
 
     # RRULE est une règle (« chaque mardi »), RDATE une liste de dates. Une
     # occurrence modifiée n'est pas elle-même une série.
-    is_recurring = (
-            recurrence_id == ""
-            and (
-                    rrule is not None
-                    or component.get("RDATE") is not None
-            )
-    )
+    is_recurring = recurrence_id == "" and (rrule is not None or component.get("RDATE") is not None)
 
     return {
         **parsed_component,
-        'uid': str(component.get("UID")),
-        'rrule': rrule.to_ical().decode("utf-8") if rrule else '',
-        'remote_url': remote_url,
+        "uid": str(component.get("UID")),
+        "rrule": rrule.to_ical().decode("utf-8") if rrule else "",
+        "remote_url": remote_url,
         "etag": etag or "",
-        'is_recurring': is_recurring,
-        'raw_data': raw_data,
+        "is_recurring": is_recurring,
+        "raw_data": raw_data,
     }
 
 
@@ -106,9 +98,7 @@ def parse_ical_resource(
         uids.add(str(uid))
 
         if len(uids) > 1:
-            raise ValueError(
-                "Une ressource iCalendar doit contenir un seul UID."
-            )
+            raise ValueError("Une ressource iCalendar doit contenir un seul UID.")
 
         events.append(
             parse_ical_event(

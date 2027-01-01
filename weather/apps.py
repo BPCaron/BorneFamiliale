@@ -2,5 +2,5 @@ from django.apps import AppConfig
 
 
 class WeatherConfig(AppConfig):
-    name = 'weather'
+    name = "weather"
     verbose_name = "Météo"

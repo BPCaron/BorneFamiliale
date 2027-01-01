@@ -1,23 +1,23 @@
-from datetime import date, datetime, UTC
+from datetime import UTC, date, datetime
+
+from django.contrib.auth import get_user_model
 from django.utils import timezone
 from icalendar import Calendar as ICalendar
 from icalendar import Event as IEvent
-from django.contrib.auth import get_user_model
 
 from calendars.models import (
     Calendar,
-    Event,
     CalendarAccount,
     CalendarProvider,
+    Event,
 )
 
 User = get_user_model()
 
+
 def dt(year, month, day, hour=0, minute=0):
     """Date et heure de Toronto, avec fuseau."""
-    return timezone.make_aware(
-        datetime(year, month, day, hour, minute)
-    )
+    return timezone.make_aware(datetime(year, month, day, hour, minute))
 
 
 def create_calendar_account(
@@ -37,6 +37,7 @@ def create_calendar_account(
         provider=provider,
         email=email,
     )
+
 
 def create_calendars(account=None):
     """Crée trois calendriers : les deux premiers actifs, le dernier inactif."""
@@ -79,8 +80,9 @@ def create_event(calendar, uid, title, raw_data="", **kwargs):
         title=title,
         remote_url=f"https://example.com/{calendar.remote_id}/{uid}.ics",
         raw_data=raw_data,
-        **kwargs
+        **kwargs,
     )
+
 
 def create_events(calendar_1, calendar_2, calendar_3):
     """Crée des événements simples autour de la période du 10 au 17 janvier 2027."""
@@ -131,7 +133,7 @@ def create_events(calendar_1, calendar_2, calendar_3):
         calendar=calendar_2,
         uid="test-event-6",
         title="Horaire après la période",
-        start=dt(2027, 1, 18 , 9, 50),
+        start=dt(2027, 1, 18, 9, 50),
         end=dt(2027, 1, 19, 10, 20),
     )
 
@@ -341,6 +343,7 @@ def create_ical_data(
 
     return ical.to_ical().decode("utf-8")
 
+
 def create_recurring_events(calendar_1, calendar_2, calendar_3):
     """
     Crée une série par cas : annuelle, hebdomadaire, COUNT, UNTIL, date exclue
@@ -394,7 +397,7 @@ def create_recurring_events(calendar_1, calendar_2, calendar_3):
             title="Formation",
             start=dt(2027, 3, 1, 9),
             end=dt(2027, 3, 1, 10),
-            rrule={"FREQ": "DAILY", "COUNT": 5}
+            rrule={"FREQ": "DAILY", "COUNT": 5},
         ),
     )
 
@@ -414,7 +417,7 @@ def create_recurring_events(calendar_1, calendar_2, calendar_3):
             rrule={
                 "FREQ": "WEEKLY",
                 "UNTIL": dt(2027, 4, 22, 18).astimezone(UTC),
-            }
+            },
         ),
     )
 
@@ -457,7 +460,7 @@ def create_recurring_events(calendar_1, calendar_2, calendar_3):
                     "end": dt(2027, 6, 15, 20),
                     "title": "Soccer déplacé",
                 }
-            ]
+            ],
         ),
     )
 

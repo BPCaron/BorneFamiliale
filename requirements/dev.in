@@ -1,0 +1,13 @@
+-r base.in
+
+# Dependency management
+pip-tools==7.7.0
+
+# Type annotations
+django-stubs
+djangorestframework-stubs
+
+# Development tools
+ruff
+coverage
+pre-commit>=4.4

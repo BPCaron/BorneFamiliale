@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Connexion Google – BorneFamiliale</title>
+</head>
+<body>
+    <h1>Connexion Google</h1>
+    <p>{{ message }}</p>
+    <p><a href="{% url 'google_oauth:connect' %}">{% if success %}Connecter un autre compte{% else %}Recommencer la connexion{% endif %}</a></p>
+</body>
+</html>

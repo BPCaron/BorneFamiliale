@@ -1,13 +1,15 @@
-from rest_framework.test import APITestCase
-from rest_framework import status
-from django.urls import reverse
 from datetime import date, timedelta
 
-from .helpers import create_calendars, create_events
+from django.urls import reverse
+from rest_framework import status
+from rest_framework.test import APITestCase
+
 from calendars.serializers import EventSerializer
 
-class CalendarEventsTest(APITestCase):
+from .helpers import create_calendars, create_events
 
+
+class CalendarEventsTest(APITestCase):
     @classmethod
     def setUpTestData(cls):
         cls.calendar_1, cls.calendar_2, cls.calendar_3 = create_calendars()
@@ -57,8 +59,7 @@ class CalendarEventsTest(APITestCase):
 
         answer_ids_list = [event["id"] for event in response.data]
         expected_ids_list = [
-            self.events[f"event_{i}"].id
-            for i in [1, 4, 7, 8, 9, 12, 13, 14, 17, 18, 20]
+            self.events[f"event_{i}"].id for i in [1, 4, 7, 8, 9, 12, 13, 14, 17, 18, 20]
         ]
 
         self.assertCountEqual(answer_ids_list, expected_ids_list)
@@ -78,8 +79,7 @@ class CalendarEventsTest(APITestCase):
 
         answer_ids_list = [event["id"] for event in response.data]
         expected_ids_list = [
-            self.events[f"event_{i}"].id
-            for i in [1, 4, 7, 8, 9, 12, 13, 14, 17, 18]
+            self.events[f"event_{i}"].id for i in [1, 4, 7, 8, 9, 12, 13, 14, 17, 18]
         ]
 
         self.assertCountEqual(answer_ids_list, expected_ids_list)
@@ -98,10 +98,7 @@ class CalendarEventsTest(APITestCase):
         self.assertIsInstance(response.data, list)
 
         answer_ids_list = [event["id"] for event in response.data]
-        expected_ids_list = [
-            self.events[f"event_{i}"].id
-            for i in [20]
-        ]
+        expected_ids_list = [self.events[f"event_{i}"].id for i in [20]]
 
         self.assertCountEqual(answer_ids_list, expected_ids_list)
 
@@ -119,7 +116,6 @@ class CalendarEventsTest(APITestCase):
         self.assertIsInstance(response.data, list)
 
         self.assertEqual(response.data, [])
-
 
     def test_filter_by_unknown_calendar(self):
         params = {
@@ -155,7 +151,6 @@ class CalendarEventsTest(APITestCase):
 
         response = self.client.get(self.url, params)
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-
 
     def test_missing_end(self):
         params = {
@@ -194,7 +189,6 @@ class CalendarEventsTest(APITestCase):
         response = self.client.get(self.url, params)
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
-
     def test_end_before_start(self):
         params = {
             "start": date(2027, 1, 16).isoformat(),
@@ -204,7 +198,6 @@ class CalendarEventsTest(APITestCase):
 
         response = self.client.get(self.url, params)
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-
 
     def test_end_equals_start(self):
         params = {
@@ -216,8 +209,6 @@ class CalendarEventsTest(APITestCase):
         response = self.client.get(self.url, params)
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
-
-
     def test_maximum_date_range(self):
         params = {
             "start": date(2027, 1, 15).isoformat(),
@@ -227,7 +218,6 @@ class CalendarEventsTest(APITestCase):
 
         response = self.client.get(self.url, params)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-
 
     def test_exceed_maximum_date_range(self):
         params = {
@@ -252,8 +242,7 @@ class CalendarEventsTest(APITestCase):
 
         answer_ids_list = [event["id"] for event in response.data]
         expected_ids_list = [
-            self.events[f"event_{i}"].id
-            for i in [7, 9, 14, 12, 17, 1, 20, 4, 18, 8, 13]
+            self.events[f"event_{i}"].id for i in [7, 9, 14, 12, 17, 1, 20, 4, 18, 8, 13]
         ]
 
         self.assertEqual(answer_ids_list, expected_ids_list)

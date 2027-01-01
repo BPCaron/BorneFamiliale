@@ -1,6 +1,6 @@
-from rest_framework.views import APIView
-from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from .models import WeatherLocation
 from .serializers import WeatherSerializer
@@ -10,7 +10,6 @@ from .services.weather import get_weather
 # Météo actuelle du lieu par défaut. En # et non en docstring, car l'API
 # navigable de DRF affiche publiquement les docstrings.
 class CurrentWeatherView(APIView):
-
     def get(self, request):
         location = WeatherLocation.objects.filter(is_default=True).first()
 

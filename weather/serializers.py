@@ -3,6 +3,7 @@ from rest_framework import serializers
 
 class WeatherSerializer(serializers.Serializer):
     """Format de la réponse, décrit côté React dans web/app/types/weather.ts."""
+
     location = serializers.CharField()
     temperature = serializers.FloatField()
     feels_like = serializers.FloatField()

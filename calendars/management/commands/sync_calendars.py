@@ -1,6 +1,8 @@
 from django.core.management.base import BaseCommand, CommandError
-from calendars.services.sync import sync_all, sync_account
+
 from calendars.models import CalendarAccount
+from calendars.services.sync import sync_account, sync_all
+
 
 class Command(BaseCommand):
     """
@@ -10,6 +12,7 @@ class Command(BaseCommand):
         python manage.py sync_calendars --account 1   un seul compte
         python manage.py sync_calendars --force       ignore les ETag
     """
+
     help = "Synchroniser tous les comptes actifs ou un compte précis."
 
     def handle(self, *args, **options):
@@ -31,52 +34,32 @@ class Command(BaseCommand):
                     is_active=True,
                 )
             except CalendarAccount.DoesNotExist:
-                raise CommandError(
-                    f"Le compte {account_id} est inexistant ou inactif."
-                )
+                raise CommandError(f"Le compte {account_id} est inexistant ou inactif.")
 
             try:
                 # Un seul compte demandé : sa panne fait échouer la commande.
                 result = sync_account(account, force=force)
             except Exception as exc:
-                raise CommandError(
-                    f"Échec de synchronisation du compte {account.id}."
-                ) from exc
+                raise CommandError(f"Échec de synchronisation du compte {account.id}.") from exc
 
         success = result["success"]
         failed = result["failed"]
 
         # "type" distingue un compte inaccessible d'un calendrier en échec.
-        failed_accounts = [
-            item for item in failed
-            if item["type"] == "account"
-        ]
+        failed_accounts = [item for item in failed if item["type"] == "account"]
 
-        failed_calendars = [
-            item for item in failed
-            if item["type"] == "calendar"
-        ]
+        failed_calendars = [item for item in failed if item["type"] == "calendar"]
 
-        self.stdout.write(
-            f"Calendriers synchronisés : {len(success)}"
-        )
+        self.stdout.write(f"Calendriers synchronisés : {len(success)}")
 
-        self.stdout.write(
-            f"Calendriers en échec : {len(failed_calendars)}"
-        )
+        self.stdout.write(f"Calendriers en échec : {len(failed_calendars)}")
 
-        self.stdout.write(
-            f"Comptes en échec : {len(failed_accounts)}"
-        )
+        self.stdout.write(f"Comptes en échec : {len(failed_accounts)}")
 
         if failed:
-            self.stdout.write(
-                self.style.WARNING("Synchronisation terminée avec des erreurs.")
-            )
+            self.stdout.write(self.style.WARNING("Synchronisation terminée avec des erreurs."))
         else:
-            self.stdout.write(
-                self.style.SUCCESS("Synchronisation terminée avec succès.")
-            )
+            self.stdout.write(self.style.SUCCESS("Synchronisation terminée avec succès."))
 
     def add_arguments(self, parser):
         parser.add_argument(

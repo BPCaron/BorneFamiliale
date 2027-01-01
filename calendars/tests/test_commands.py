@@ -11,14 +11,11 @@ EMPTY_RESULT = {"success": [], "failed": []}
 
 
 class SyncCalendarsCommandTest(TestCase):
-
     @classmethod
     def setUpTestData(cls):
         cls.account = create_calendar_account(email="bruno@example.com")
         # calendar_1 et calendar_2 sont actifs, calendar_3 est inactif.
-        cls.calendar_1, cls.calendar_2, cls.calendar_3 = create_calendars(
-            cls.account
-        )
+        cls.calendar_1, cls.calendar_2, cls.calendar_3 = create_calendars(cls.account)
 
     def run_command(self, **options):
         out = StringIO()
@@ -38,9 +35,7 @@ class SyncCalendarsCommandTest(TestCase):
 
     def test_sync_all_accounts(self):
         with patch(f"{COMMAND}.sync_account") as mock_sync_account:
-            with patch(
-                f"{COMMAND}.sync_all", return_value=EMPTY_RESULT
-            ) as mock_sync_all:
+            with patch(f"{COMMAND}.sync_all", return_value=EMPTY_RESULT) as mock_sync_all:
                 output = self.run_command()
 
         mock_sync_all.assert_called_once_with(force=False)
@@ -49,26 +44,20 @@ class SyncCalendarsCommandTest(TestCase):
 
     def test_sync_specific_account(self):
         with patch(f"{COMMAND}.sync_all") as mock_sync_all:
-            with patch(
-                f"{COMMAND}.sync_account", return_value=EMPTY_RESULT
-            ) as mock_sync_account:
+            with patch(f"{COMMAND}.sync_account", return_value=EMPTY_RESULT) as mock_sync_account:
                 self.run_command(account=self.account.id)
 
         mock_sync_account.assert_called_once_with(self.account, force=False)
         mock_sync_all.assert_not_called()
 
     def test_force_sync(self):
-        with patch(
-            f"{COMMAND}.sync_all", return_value=EMPTY_RESULT
-        ) as mock_sync_all:
+        with patch(f"{COMMAND}.sync_all", return_value=EMPTY_RESULT) as mock_sync_all:
             output = self.run_command(force=True)
 
         mock_sync_all.assert_called_once_with(force=True)
         self.assertIn("Synchronisation forcée...", output)
 
-        with patch(
-            f"{COMMAND}.sync_account", return_value=EMPTY_RESULT
-        ) as mock_sync_account:
+        with patch(f"{COMMAND}.sync_account", return_value=EMPTY_RESULT) as mock_sync_account:
             self.run_command(account=self.account.id, force=True)
 
         mock_sync_account.assert_called_once_with(self.account, force=True)
@@ -111,8 +100,8 @@ class SyncCalendarsCommandTest(TestCase):
 
     def test_account_failure_output(self):
         with patch("calendars.services.sync.get_provider") as mock_get_provider:
-            mock_get_provider.return_value.get_calendars.side_effect = (
-                ConnectionError("Fournisseur inaccessible")
+            mock_get_provider.return_value.get_calendars.side_effect = ConnectionError(
+                "Fournisseur inaccessible"
             )
 
             with self.assertLogs("calendars.services.sync", level="ERROR"):
@@ -128,7 +117,5 @@ class SyncCalendarsCommandTest(TestCase):
             f"{COMMAND}.sync_account",
             side_effect=ConnectionError("Fournisseur inaccessible"),
         ):
-            with self.assertRaisesMessage(
-                CommandError, "Échec de synchronisation du compte"
-            ):
+            with self.assertRaisesMessage(CommandError, "Échec de synchronisation du compte"):
                 self.run_command(account=self.account.id)

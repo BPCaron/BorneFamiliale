@@ -1,0 +1,21 @@
+repos:
+  - repo: local
+    hooks:
+      - id: requirements
+        name: Generate requirements
+        entry: make -B requirements
+        language: unsupported
+        files: ^requirements/(base|dev)\.in$
+        pass_filenames: false
+
+      - id: ruff-check
+        name: Ruff lint
+        entry: .venv/bin/ruff check --force-exclude
+        language: unsupported
+        types: [python]
+
+      - id: ruff-format
+        name: Ruff formatting check
+        entry: .venv/bin/ruff format --check --force-exclude
+        language: unsupported
+        types: [python]

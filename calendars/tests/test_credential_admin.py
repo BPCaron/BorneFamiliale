@@ -17,11 +17,8 @@ PASSWORD = CalendarCredentialName.PASSWORD
 SECRET = "secret-initial"
 
 
-@override_settings(
-    CALENDAR_ENCRYPTION_KEY=Fernet.generate_key().decode()
-)
+@override_settings(CALENDAR_ENCRYPTION_KEY=Fernet.generate_key().decode())
 class CredentialAdminTest(TestCase):
-
     @classmethod
     def setUpTestData(cls):
         cls.admin_user = get_user_model().objects.create_superuser(
@@ -76,13 +73,9 @@ class CredentialAdminTest(TestCase):
             {"name": PASSWORD.value, "new_value": SECRET},
         )
 
-        self.assertRedirects(
-            response, reverse("admin:calendars_calendaraccount_changelist")
-        )
+        self.assertRedirects(response, reverse("admin:calendars_calendaraccount_changelist"))
         self.assertEqual(self.account.get_credential(PASSWORD), SECRET)
-        self.assertNotIn(
-            SECRET, self.account.credentials.get().encrypted_value
-        )
+        self.assertNotIn(SECRET, self.account.credentials.get().encrypted_value)
 
     def test_create_account_with_credential(self):
         self.post_account(
@@ -107,9 +100,7 @@ class CredentialAdminTest(TestCase):
 
         self.post_account(self.existing_row(new_value="nouveau-secret"))
 
-        self.assertEqual(
-            self.account.get_credential(PASSWORD), "nouveau-secret"
-        )
+        self.assertEqual(self.account.get_credential(PASSWORD), "nouveau-secret")
 
     def test_empty_value_keeps_secret(self):
         self.account.set_credential(PASSWORD, SECRET)
@@ -130,9 +121,7 @@ class CredentialAdminTest(TestCase):
         self.post_account(self.existing_row(DELETE="on"))
 
         self.assertEqual(CalendarCredential.objects.count(), 0)
-        self.assertTrue(
-            CalendarAccount.objects.filter(pk=self.account.pk).exists()
-        )
+        self.assertTrue(CalendarAccount.objects.filter(pk=self.account.pk).exists())
 
     def test_page_does_not_expose_secret(self):
         self.account.set_credential(PASSWORD, SECRET)

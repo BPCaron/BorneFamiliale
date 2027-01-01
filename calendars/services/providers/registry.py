@@ -1,12 +1,14 @@
 from calendars.models import CalendarProvider
+
 from .base import BaseCalendarProvider
+from .google import GoogleCalendarProvider
 from .icloud import ICloudCalendarProvider
 
-
-# Fournisseurs réellement pris en charge. Google figure dans les choix du
-# modèle, mais pas ici : synchroniser un tel compte lève une erreur.
+# Fournisseurs pris en charge. Google importe ses calendriers, mais pas encore
+# leurs événements : chacun est compté en échec par la synchronisation.
 PROVIDERS = {
     CalendarProvider.ICLOUD: ICloudCalendarProvider,
+    CalendarProvider.GOOGLE: GoogleCalendarProvider,
 }
 
 

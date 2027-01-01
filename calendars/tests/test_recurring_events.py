@@ -1,9 +1,9 @@
 from datetime import date
 
-from rest_framework.test import APITestCase
-from rest_framework import status
 from django.urls import reverse
 from icalendar import Calendar as ICalendar
+from rest_framework import status
+from rest_framework.test import APITestCase
 
 from .helpers import (
     create_calendars,
@@ -13,7 +13,6 @@ from .helpers import (
 
 
 class RecurringEventsTest(APITestCase):
-
     @classmethod
     def setUpTestData(cls):
         cls.calendar_1, cls.calendar_2, cls.calendar_3 = create_calendars()
@@ -26,7 +25,6 @@ class RecurringEventsTest(APITestCase):
 
     def setUp(self):
         self.url = reverse("event-list")
-
 
     def test_yearly_recurrence(self):
         params = {
@@ -49,37 +47,23 @@ class RecurringEventsTest(APITestCase):
             self.calendar_1.id,
         )
 
-
-
         self.assertEqual(
             event["id"],
             self.events["event_23"].id,
         )
 
-        self.assertEqual(
-            event["title"],
-            "Anniversaire"
-        )
+        self.assertEqual(event["title"], "Anniversaire")
 
-        self.assertEqual(
-            event["start_date"],
-            "2027-01-12"
-        )
+        self.assertEqual(event["start_date"], "2027-01-12")
 
-        self.assertEqual(
-            event["end_date"],
-            "2027-01-13"
-        )
+        self.assertEqual(event["end_date"], "2027-01-13")
 
         self.assertIsNone(event["start"])
         self.assertIsNone(event["end"])
 
         self.assertTrue(event["is_all_day"])
         self.assertTrue(event["is_recurring"])
-        self.assertEqual(
-            event["recurrence_id"],
-            "2027-01-12"
-        )
+        self.assertEqual(event["recurrence_id"], "2027-01-12")
 
     def test_weekly_recurrence(self):
         params = {
@@ -124,7 +108,6 @@ class RecurringEventsTest(APITestCase):
             "2027-02-08T23:00:00+00:00",
             "2027-02-15T23:00:00+00:00",
             "2027-02-22T23:00:00+00:00",
-
         ]
 
         self.assertEqual(
@@ -155,8 +138,7 @@ class RecurringEventsTest(APITestCase):
         self.assertEqual(len(response.data), 7)
 
         occurrences = [
-            event for event in response.data
-            if event["id"] == self.events["event_25"].id
+            event for event in response.data if event["id"] == self.events["event_25"].id
         ]
 
         expected_starts = [
@@ -191,7 +173,6 @@ class RecurringEventsTest(APITestCase):
             "2027-03-03T14:00:00+00:00",
             "2027-03-04T14:00:00+00:00",
             "2027-03-05T14:00:00+00:00",
-
         ]
 
         self.assertEqual(
@@ -221,15 +202,14 @@ class RecurringEventsTest(APITestCase):
         self.assertEqual(len(response.data), 8)
 
         occurrences = [
-            event for event in response.data
-            if event["id"] == self.events["event_26"].id
+            event for event in response.data if event["id"] == self.events["event_26"].id
         ]
 
         expected_starts = [
             "2027-04-01T18:00:00-04:00",
             "2027-04-08T18:00:00-04:00",
             "2027-04-15T18:00:00-04:00",
-            "2027-04-22T18:00:00-04:00"
+            "2027-04-22T18:00:00-04:00",
         ]
 
         self.assertEqual(
@@ -241,9 +221,8 @@ class RecurringEventsTest(APITestCase):
             "2027-04-01T19:00:00-04:00",
             "2027-04-08T19:00:00-04:00",
             "2027-04-15T19:00:00-04:00",
-            "2027-04-22T19:00:00-04:00"
+            "2027-04-22T19:00:00-04:00",
         ]
-
 
         self.assertEqual(
             [event["end"] for event in occurrences],
@@ -284,8 +263,7 @@ class RecurringEventsTest(APITestCase):
         self.assertEqual(len(response.data), 9)
 
         occurrences = [
-            event for event in response.data
-            if event["id"] == self.events["event_27"].id
+            event for event in response.data if event["id"] == self.events["event_27"].id
         ]
 
         self.assertEqual(len(occurrences), 4)
@@ -294,7 +272,7 @@ class RecurringEventsTest(APITestCase):
             "2027-05-03T16:00:00-04:00",
             "2027-05-10T16:00:00-04:00",
             "2027-05-24T16:00:00-04:00",
-            "2027-05-31T16:00:00-04:00"
+            "2027-05-31T16:00:00-04:00",
         ]
 
         self.assertEqual(
@@ -306,9 +284,8 @@ class RecurringEventsTest(APITestCase):
             "2027-05-03T17:00:00-04:00",
             "2027-05-10T17:00:00-04:00",
             "2027-05-24T17:00:00-04:00",
-            "2027-05-31T17:00:00-04:00"
+            "2027-05-31T17:00:00-04:00",
         ]
-
 
         self.assertEqual(
             [event["end"] for event in occurrences],
@@ -319,7 +296,7 @@ class RecurringEventsTest(APITestCase):
             "2027-05-03T20:00:00+00:00",
             "2027-05-10T20:00:00+00:00",
             "2027-05-24T20:00:00+00:00",
-            "2027-05-31T20:00:00+00:00"
+            "2027-05-31T20:00:00+00:00",
         ]
 
         self.assertEqual(
@@ -334,7 +311,6 @@ class RecurringEventsTest(APITestCase):
             self.assertIsNone(event["start_date"])
             self.assertIsNone(event["end_date"])
 
-
     def test_moved_recurrence(self):
         params = {
             "start": date(2027, 6, 1).isoformat(),
@@ -348,19 +324,17 @@ class RecurringEventsTest(APITestCase):
         self.assertIsInstance(response.data, list)
 
         occurrences = [
-            event for event in response.data
-            if event["id"] == self.events["event_28"].id
+            event for event in response.data if event["id"] == self.events["event_28"].id
         ]
 
         self.assertEqual(len(response.data), 12)
         self.assertEqual(len(occurrences), 4)
 
-
         expected_starts = [
             "2027-06-07T18:00:00-04:00",
             "2027-06-15T19:00:00-04:00",
             "2027-06-21T18:00:00-04:00",
-            "2027-06-28T18:00:00-04:00"
+            "2027-06-28T18:00:00-04:00",
         ]
 
         self.assertEqual(
@@ -372,7 +346,7 @@ class RecurringEventsTest(APITestCase):
             "2027-06-07T19:00:00-04:00",
             "2027-06-15T20:00:00-04:00",
             "2027-06-21T19:00:00-04:00",
-            "2027-06-28T19:00:00-04:00"
+            "2027-06-28T19:00:00-04:00",
         ]
 
         self.assertEqual(
@@ -384,7 +358,7 @@ class RecurringEventsTest(APITestCase):
             "2027-06-07T22:00:00+00:00",
             "2027-06-14T22:00:00+00:00",
             "2027-06-21T22:00:00+00:00",
-            "2027-06-28T22:00:00+00:00"
+            "2027-06-28T22:00:00+00:00",
         ]
 
         self.assertEqual(
@@ -404,7 +378,6 @@ class RecurringEventsTest(APITestCase):
             self.assertIsNone(event["start_date"])
             self.assertIsNone(event["end_date"])
 
-
     def test_orphan_recurrence(self):
         master_id = self.events["event_28"].id
         self.events["event_28"].delete()
@@ -420,17 +393,13 @@ class RecurringEventsTest(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIsInstance(response.data, list)
 
-        occurrences = [
-            event for event in response.data
-            if event["id"] == master_id
-        ]
+        occurrences = [event for event in response.data if event["id"] == master_id]
 
         self.assertEqual(len(response.data), 12)
         self.assertEqual(len(occurrences), 0)
 
         occurrences_2 = [
-            event for event in response.data
-            if event["id"] == self.events["event_28_exception"].id
+            event for event in response.data if event["id"] == self.events["event_28_exception"].id
         ]
 
         self.assertEqual(len(occurrences_2), 4)
@@ -451,7 +420,7 @@ class RecurringEventsTest(APITestCase):
             "2027-06-07T22:00:00+00:00",
             "2027-06-14T22:00:00+00:00",
             "2027-06-21T22:00:00+00:00",
-            "2027-06-28T22:00:00+00:00"
+            "2027-06-28T22:00:00+00:00",
         ]
 
         self.assertEqual(
@@ -471,10 +440,7 @@ class RecurringEventsTest(APITestCase):
 
         # 4. Supprimer le VEVENT maître du document iCalendar
         for component in ical.subcomponents[:]:
-            if (
-                    component.name == "VEVENT"
-                    and component.get("RECURRENCE-ID") is None
-            ):
+            if component.name == "VEVENT" and component.get("RECURRENCE-ID") is None:
                 ical.subcomponents.remove(component)
 
         # 5. Sauvegarder le document modifié dans SQLite
@@ -492,10 +458,7 @@ class RecurringEventsTest(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data), 9)
 
-        occurrences = [
-            event for event in response.data
-            if event["id"] == exception.id
-        ]
+        occurrences = [event for event in response.data if event["id"] == exception.id]
 
         self.assertEqual(len(occurrences), 1)
 
@@ -523,7 +486,6 @@ class RecurringEventsTest(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data, [])
-
 
         params["calendars"] = str(self.calendar_1.id)
 
@@ -636,10 +598,7 @@ class RecurringEventsTest(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIsInstance(response.data, list)
 
-        occurrences = [
-            event for event in response.data
-            if event["id"] == hockey.id
-        ]
+        occurrences = [event for event in response.data if event["id"] == hockey.id]
 
         self.assertEqual(len(occurrences), 5)
 
@@ -648,8 +607,7 @@ class RecurringEventsTest(APITestCase):
             "2027-03-08T18:00:00-05:00",
             "2027-03-15T18:00:00-04:00",
             "2027-03-22T18:00:00-04:00",
-            "2027-03-29T18:00:00-04:00"
-
+            "2027-03-29T18:00:00-04:00",
         ]
 
         self.assertEqual(
@@ -662,9 +620,8 @@ class RecurringEventsTest(APITestCase):
             "2027-03-08T19:00:00-05:00",
             "2027-03-15T19:00:00-04:00",
             "2027-03-22T19:00:00-04:00",
-            "2027-03-29T19:00:00-04:00"
+            "2027-03-29T19:00:00-04:00",
         ]
-
 
         self.assertEqual(
             [event["end"] for event in occurrences],
@@ -676,7 +633,7 @@ class RecurringEventsTest(APITestCase):
             "2027-03-08T23:00:00+00:00",
             "2027-03-15T22:00:00+00:00",
             "2027-03-22T22:00:00+00:00",
-            "2027-03-29T22:00:00+00:00"
+            "2027-03-29T22:00:00+00:00",
         ]
 
         self.assertEqual(
@@ -697,10 +654,7 @@ class RecurringEventsTest(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIsInstance(response.data, list)
 
-        occurrences = [
-            event for event in response.data
-            if event["id"] == hockey.id
-        ]
+        occurrences = [event for event in response.data if event["id"] == hockey.id]
 
         self.assertEqual(len(occurrences), 5)
 
@@ -709,7 +663,7 @@ class RecurringEventsTest(APITestCase):
             "2027-11-08T18:00:00-05:00",
             "2027-11-15T18:00:00-05:00",
             "2027-11-22T18:00:00-05:00",
-            "2027-11-29T18:00:00-05:00"
+            "2027-11-29T18:00:00-05:00",
         ]
 
         self.assertEqual(
@@ -722,9 +676,8 @@ class RecurringEventsTest(APITestCase):
             "2027-11-08T19:00:00-05:00",
             "2027-11-15T19:00:00-05:00",
             "2027-11-22T19:00:00-05:00",
-            "2027-11-29T19:00:00-05:00"
+            "2027-11-29T19:00:00-05:00",
         ]
-
 
         self.assertEqual(
             [event["end"] for event in occurrences],
@@ -736,7 +689,7 @@ class RecurringEventsTest(APITestCase):
             "2027-11-08T23:00:00+00:00",
             "2027-11-15T23:00:00+00:00",
             "2027-11-22T23:00:00+00:00",
-            "2027-11-29T23:00:00+00:00"
+            "2027-11-29T23:00:00+00:00",
         ]
 
         self.assertEqual(
@@ -768,8 +721,7 @@ class RecurringEventsTest(APITestCase):
 
         answer_ids_list = [event["id"] for event in response.data]
         expected_ids_list = [
-            all_events[f"event_{i}"].id
-            for i in [7, 9, 14, 12, 17, 23, 1, 20, 4, 18, 8, 13]
+            all_events[f"event_{i}"].id for i in [7, 9, 14, 12, 17, 23, 1, 20, 4, 18, 8, 13]
         ]
 
         self.assertEqual(answer_ids_list, expected_ids_list)

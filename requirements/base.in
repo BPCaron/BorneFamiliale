@@ -1,0 +1,23 @@
+# Django
+Django>=6.1,<6.2
+djangorestframework>=3.18,<3.19
+
+# Environment configuration
+python-dotenv
+
+# HTTP client (weather)
+requests
+
+# Security
+cryptography
+
+# iCloud Calendar
+caldav
+icalendar
+recurring-ical-events
+
+# Google Calendar
+google-api-python-client
+google-auth
+google-auth-httplib2
+google-auth-oauthlib

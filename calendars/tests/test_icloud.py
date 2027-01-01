@@ -1,37 +1,28 @@
 from datetime import UTC, date, datetime
 from types import SimpleNamespace
 from unittest.mock import patch
-from django.test import TestCase
+
 from cryptography.fernet import Fernet
-from django.test import override_settings
+from django.test import TestCase, override_settings
 
-from calendars.services.icloud import get_events
-from .helpers import create_calendar_account, create_calendars, dt, build_ical
 from calendars.models import CalendarCredentialName, CalendarProvider
-from calendars.services.icloud import get_client, ICLOUD_CALDAV_URL
+from calendars.services.icloud import ICLOUD_CALDAV_URL, get_client, get_events
 
+from .helpers import build_ical, create_calendar_account, create_calendars, dt
 
 REMOTE_URL = "https://example.com/calendars/1/event.ics"
 
 
-@override_settings(
-    CALENDAR_ENCRYPTION_KEY=Fernet.generate_key().decode()
-)
+@override_settings(CALENDAR_ENCRYPTION_KEY=Fernet.generate_key().decode())
 class ICloudTest(TestCase):
-
     @classmethod
     def setUpTestData(cls):
         cls.account = create_calendar_account()
 
-        cls.calendar_1, cls.calendar_2, cls.calendar_3 = (
-            create_calendars(cls.account)
-        )
+        cls.calendar_1, cls.calendar_2, cls.calendar_3 = create_calendars(cls.account)
 
     def test_get_events_without_date_restriction(self):
-        with patch(
-            "calendars.services.icloud.get_client"
-        ) as mock_get_client:
-
+        with patch("calendars.services.icloud.get_client") as mock_get_client:
             mock_client = mock_get_client.return_value.__enter__.return_value
             mock_principal = mock_client.principal.return_value
             mock_calendar = mock_principal.calendar.return_value
@@ -74,9 +65,7 @@ class ICloudTest(TestCase):
 
         for account, password in accounts:
             with self.subTest(account=account.email):
-                with patch(
-                        "calendars.services.icloud.caldav.get_davclient"
-                ) as mock_get_davclient:
+                with patch("calendars.services.icloud.caldav.get_davclient") as mock_get_davclient:
                     client = get_client(account)
 
                 mock_get_davclient.assert_called_once_with(
@@ -89,12 +78,10 @@ class ICloudTest(TestCase):
                 self.assertIs(client, mock_get_davclient.return_value)
 
     def test_get_client_without_credential(self):
-        with patch(
-                "calendars.services.icloud.caldav.get_davclient"
-        ) as mock_get_davclient:
+        with patch("calendars.services.icloud.caldav.get_davclient") as mock_get_davclient:
             with self.assertRaisesMessage(
-                    ValueError,
-                    "est absent",
+                ValueError,
+                "est absent",
             ):
                 get_client(self.account)
 
@@ -111,12 +98,10 @@ class ICloudTest(TestCase):
             "secret-google",
         )
 
-        with patch(
-                "calendars.services.icloud.caldav.get_davclient"
-        ) as mock_get_davclient:
+        with patch("calendars.services.icloud.caldav.get_davclient") as mock_get_davclient:
             with self.assertRaisesMessage(
-                    ValueError,
-                    "Le fournisseur doit être iCloud.",
+                ValueError,
+                "Le fournisseur doit être iCloud.",
             ):
                 get_client(google_account)
 
@@ -136,13 +121,9 @@ class ICloudEventsTest(TestCase):
         cls.calendar = create_calendars(create_calendar_account())[0]
 
     def fetch_events(self, raw_data, etag="etag-1"):
-        resource = SimpleNamespace(
-            data=raw_data, url=REMOTE_URL, etag=etag
-        )
+        resource = SimpleNamespace(data=raw_data, url=REMOTE_URL, etag=etag)
 
-        with patch(
-            "calendars.services.icloud.get_client"
-        ) as mock_get_client:
+        with patch("calendars.services.icloud.get_client") as mock_get_client:
             mock_client = mock_get_client.return_value.__enter__.return_value
             mock_calendar = mock_client.principal.return_value.calendar
             mock_calendar.return_value.search.return_value = [resource]
@@ -159,23 +140,28 @@ class ICloudEventsTest(TestCase):
             DTEND;TZID=America/Toronto:20270112T200000
         """)
 
-        self.assertEqual(self.fetch_events(raw_data), [{
-            "uid": "souper",
-            "title": "Souper de famille",
-            "location": "Maison",
-            "description": "Apporter le dessert",
-            "start": dt(2027, 1, 12, 18),
-            "start_date": None,
-            "end": dt(2027, 1, 12, 20),
-            "end_date": None,
-            "is_all_day": False,
-            "rrule": "",
-            "recurrence_id": "",
-            "remote_url": REMOTE_URL,
-            "raw_data": raw_data,
-            "etag": "etag-1",
-            "is_recurring": False,
-        }])
+        self.assertEqual(
+            self.fetch_events(raw_data),
+            [
+                {
+                    "uid": "souper",
+                    "title": "Souper de famille",
+                    "location": "Maison",
+                    "description": "Apporter le dessert",
+                    "start": dt(2027, 1, 12, 18),
+                    "start_date": None,
+                    "end": dt(2027, 1, 12, 20),
+                    "end_date": None,
+                    "is_all_day": False,
+                    "rrule": "",
+                    "recurrence_id": "",
+                    "remote_url": REMOTE_URL,
+                    "raw_data": raw_data,
+                    "etag": "etag-1",
+                    "is_recurring": False,
+                }
+            ],
+        )
 
     def test_get_events_all_day_event(self):
         raw_data = build_ical("""
@@ -197,16 +183,20 @@ class ICloudEventsTest(TestCase):
 
     def test_get_events_with_duration(self):
         # Une ressource par UID, comme le fait iCloud.
-        [timed] = self.fetch_events(build_ical("""
+        [timed] = self.fetch_events(
+            build_ical("""
             UID:avec-heures
             DTSTART;TZID=America/Toronto:20270112T180000
             DURATION:PT1H30M
-        """))
-        [all_day] = self.fetch_events(build_ical("""
+        """)
+        )
+        [all_day] = self.fetch_events(
+            build_ical("""
             UID:journee-entiere
             DTSTART;VALUE=DATE:20270112
             DURATION:P2D
-        """))
+        """)
+        )
 
         self.assertEqual(timed["end"], dt(2027, 1, 12, 19, 30))
         self.assertIsNone(timed["end_date"])
@@ -260,14 +250,20 @@ class ICloudEventsTest(TestCase):
             self.assertEqual(event["etag"], "etag-1")
 
     def test_get_events_missing_optional_fields(self):
-        [timed] = self.fetch_events(build_ical("""
+        [timed] = self.fetch_events(
+            build_ical("""
             UID:avec-heures
             DTSTART;TZID=America/Toronto:20270112T180000
-        """), etag=None)
-        [all_day] = self.fetch_events(build_ical("""
+        """),
+            etag=None,
+        )
+        [all_day] = self.fetch_events(
+            build_ical("""
             UID:journee-entiere
             DTSTART;VALUE=DATE:20270112
-        """), etag=None)
+        """),
+            etag=None,
+        )
 
         for event in (timed, all_day):
             with self.subTest(uid=event["uid"]):

@@ -1,15 +1,16 @@
-from django.urls import reverse
-from rest_framework.test import APITestCase
-from rest_framework import status
-from django.core.exceptions import ValidationError
 from unittest.mock import patch
+
+from django.core.exceptions import ValidationError
+from django.urls import reverse
+from rest_framework import status
+from rest_framework.test import APITestCase
+
 from calendars.services.sync import sync_calendars
 
 from .helpers import create_calendars
 
 
 class CalendarTest(APITestCase):
-
     @classmethod
     def setUpTestData(cls):
         cls.calendar_1, cls.calendar_2, cls.calendar_3 = create_calendars()
@@ -38,10 +39,7 @@ class CalendarTest(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data), 3)
 
-        calendar = next(
-            calendar for calendar in response.data
-            if calendar["id"] == calendar_1.id
-        )
+        calendar = next(calendar for calendar in response.data if calendar["id"] == calendar_1.id)
 
         self.assertEqual(calendar["color"], "#0000FF")
         self.assertEqual(calendar["text_color"], "#FFFFFF")
@@ -89,7 +87,7 @@ class CalendarTest(APITestCase):
 
         # 3. Exécuter la synchronisation sans contacter iCloud
         with patch(
-                "calendars.services.sync.get_provider",
+            "calendars.services.sync.get_provider",
         ) as mock_get_provider:
             mock_provider = mock_get_provider.return_value
 
@@ -105,10 +103,6 @@ class CalendarTest(APITestCase):
         self.assertEqual(calendar.color, "#0000FF")
         self.assertEqual(calendar.text_color, "#FFFFFF")
 
-        mock_get_provider.assert_called_once_with(
-            calendar.calendar_account.provider
-        )
+        mock_get_provider.assert_called_once_with(calendar.calendar_account.provider)
 
-        mock_provider.get_calendars.assert_called_once_with(
-            calendar.calendar_account
-        )
+        mock_provider.get_calendars.assert_called_once_with(calendar.calendar_account)

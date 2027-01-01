@@ -5,6 +5,7 @@ from .models import CalendarCredential
 
 class CalendarCredentialForm(forms.ModelForm):
     """Saisie d'un secret, sans jamais afficher celui qui existe."""
+
     # Champ hors modèle : il reçoit le secret en clair, qui est chiffré
     # dans save() et n'est jamais renvoyé au navigateur.
     new_value = forms.CharField(
@@ -30,9 +31,7 @@ class CalendarCredentialForm(forms.ModelForm):
             # Le type d'un secret existant ne change pas : on le supprime
             # et on en crée un autre.
             self.fields["name"].disabled = True
-            self.fields["new_value"].widget.attrs["placeholder"] = (
-                "Laisser vide pour conserver"
-            )
+            self.fields["new_value"].widget.attrs["placeholder"] = "Laisser vide pour conserver"
 
     def clean_new_value(self):
         """
@@ -43,9 +42,7 @@ class CalendarCredentialForm(forms.ModelForm):
         value = self.cleaned_data["new_value"]
 
         if not value and not self.instance.pk:
-            raise forms.ValidationError(
-                "La valeur est obligatoire pour un nouvel identifiant."
-            )
+            raise forms.ValidationError("La valeur est obligatoire pour un nouvel identifiant.")
 
         return value
 

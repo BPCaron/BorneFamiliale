@@ -1,13 +1,15 @@
-from django.urls import reverse
-from rest_framework.test import APITestCase
-from rest_framework import status
 from unittest.mock import patch
+
+from django.urls import reverse
+from rest_framework import status
+from rest_framework.test import APITestCase
+
 from calendars.services.sync import sync_calendars
+
 from .helpers import create_calendars
 
 
 class CalendarTest(APITestCase):
-
     @classmethod
     def setUpTestData(cls):
         cls.calendar_1, cls.calendar_2, cls.calendar_3 = create_calendars()
@@ -15,15 +17,11 @@ class CalendarTest(APITestCase):
     def setUp(self):
         self.url = reverse("calendar-list")
 
-
     def get_calendars_by_id(self):
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-        calendars = {
-            calendar["id"]: calendar
-            for calendar in response.data
-        }
+        calendars = {calendar["id"]: calendar for calendar in response.data}
 
         return calendars
 
@@ -37,13 +35,13 @@ class CalendarTest(APITestCase):
         self.assertEqual(calendar_1["name"], self.calendar_1.name)
 
         calendar_2 = calendars[self.calendar_2.id]
-        
+
         self.assertEqual(calendar_2["display_name"], "Calendrier personnel")
         self.assertEqual(calendar_2["effective_name"], self.calendar_2.display_name)
         self.assertEqual(calendar_2["name"], self.calendar_2.name)
 
         calendar_3 = calendars[self.calendar_3.id]
-        
+
         self.assertEqual(calendar_3["display_name"], "")
         self.assertEqual(calendar_3["effective_name"], self.calendar_3.name)
         self.assertEqual(calendar_3["name"], self.calendar_3.name)
@@ -59,7 +57,6 @@ class CalendarTest(APITestCase):
         self.assertEqual(calendar_1["display_name"], "   ")
         self.assertEqual(calendar_1["effective_name"], self.calendar_1.name)
         self.assertEqual(calendar_1["name"], self.calendar_1.name)
-
 
     def test_trimmed_display_name(self):
         self.calendar_1.display_name = "  Famille  "
@@ -94,7 +91,7 @@ class CalendarTest(APITestCase):
         ]
 
         with patch(
-                "calendars.services.sync.get_provider",
+            "calendars.services.sync.get_provider",
         ) as mock_get_provider:
             mock_provider = mock_get_provider.return_value
 
@@ -109,11 +106,6 @@ class CalendarTest(APITestCase):
         self.assertEqual(calendar.effective_name, "Famille")
         self.assertEqual(str(calendar), "Famille")
 
+        mock_get_provider.assert_called_once_with(calendar.calendar_account.provider)
 
-        mock_get_provider.assert_called_once_with(
-            calendar.calendar_account.provider
-        )
-
-        mock_provider.get_calendars.assert_called_once_with(
-            calendar.calendar_account
-        )
+        mock_provider.get_calendars.assert_called_once_with(calendar.calendar_account)

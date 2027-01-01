@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 
-from calendars.models import CalendarAccount, Calendar
+from calendars.models import Calendar, CalendarAccount
+
 
 class BaseCalendarProvider(ABC):
     """
@@ -21,4 +22,3 @@ class BaseCalendarProvider(ABC):
     def get_events(self, calendar: Calendar) -> list[dict]:
         """Renvoie des dictionnaires comme ceux de parse_ical_resource()."""
         pass
-

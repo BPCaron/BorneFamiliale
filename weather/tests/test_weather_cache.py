@@ -1,6 +1,7 @@
-from django.test import TestCase
+from unittest.mock import call, patch
+
 from django.core.cache import cache
-from unittest.mock import patch, call
+from django.test import TestCase
 from requests.exceptions import RequestException
 
 from weather.models import WeatherLocation
@@ -8,7 +9,6 @@ from weather.services.weather import get_weather
 
 
 class WeatherCacheTest(TestCase):
-
     @classmethod
     def setUpTestData(cls):
         cls.location = WeatherLocation.objects.create(
@@ -36,12 +36,14 @@ class WeatherCacheTest(TestCase):
 
     def test_cache_miss(self):
         with patch(
-                "weather.services.weather.get_current_weather",
-                return_value=self.weather_data,
+            "weather.services.weather.get_current_weather",
+            return_value=self.weather_data,
         ) as mock_weather:
             result = get_weather(self.location)
 
-        cache_key = f"weather:{self.location.pk}:{self.location.latitude:.6f}:{self.location.longitude:.6f}"
+        cache_key = (
+            f"weather:{self.location.pk}:{self.location.latitude:.6f}:{self.location.longitude:.6f}"
+        )
         cache_weather = cache.get(cache_key)
 
         self.assertEqual(result, self.weather_data)
@@ -54,8 +56,8 @@ class WeatherCacheTest(TestCase):
 
     def test_cache_hit(self):
         with patch(
-                "weather.services.weather.get_current_weather",
-                return_value=self.weather_data,
+            "weather.services.weather.get_current_weather",
+            return_value=self.weather_data,
         ) as mock_weather:
             result_1 = get_weather(self.location)
             result_2 = get_weather(self.location)
@@ -72,13 +74,12 @@ class WeatherCacheTest(TestCase):
         }
 
         cache_key = (
-            f"weather:{self.location.pk}:"
-            f"{self.location.latitude:.6f}:{self.location.longitude:.6f}"
+            f"weather:{self.location.pk}:{self.location.latitude:.6f}:{self.location.longitude:.6f}"
         )
 
         with patch(
-                "weather.services.weather.get_current_weather",
-                side_effect=[self.weather_data, updated_weather],
+            "weather.services.weather.get_current_weather",
+            side_effect=[self.weather_data, updated_weather],
         ) as mock_weather:
             result_1 = get_weather(self.location)
 
@@ -107,19 +108,14 @@ class WeatherCacheTest(TestCase):
         )
 
         cache_key = (
-            f"weather:{self.location.pk}:"
-            f"{self.location.latitude:.6f}:{self.location.longitude:.6f}"
+            f"weather:{self.location.pk}:{self.location.latitude:.6f}:{self.location.longitude:.6f}"
         )
 
-        chalet_cache_key = (
-            f"weather:{chalet.pk}:"
-            f"{chalet.latitude:.6f}:{chalet.longitude:.6f}"
-        )
-
+        chalet_cache_key = f"weather:{chalet.pk}:{chalet.latitude:.6f}:{chalet.longitude:.6f}"
 
         with patch(
-                "weather.services.weather.get_current_weather",
-                side_effect=[self.weather_data, chalet_weather],
+            "weather.services.weather.get_current_weather",
+            side_effect=[self.weather_data, chalet_weather],
         ) as mock_weather:
             result_1 = get_weather(self.location)
             result_2 = get_weather(chalet)
@@ -147,13 +143,12 @@ class WeatherCacheTest(TestCase):
             "temperature": -5.0,
         }
         cache_key = (
-            f"weather:{self.location.pk}:"
-            f"{self.location.latitude:.6f}:{self.location.longitude:.6f}"
+            f"weather:{self.location.pk}:{self.location.latitude:.6f}:{self.location.longitude:.6f}"
         )
 
         with patch(
-                "weather.services.weather.get_current_weather",
-                side_effect=[self.weather_data, updated_weather],
+            "weather.services.weather.get_current_weather",
+            side_effect=[self.weather_data, updated_weather],
         ) as mock_weather:
             result_1 = get_weather(self.location)
             self.location.latitude = 46.0
@@ -163,8 +158,7 @@ class WeatherCacheTest(TestCase):
             result_2 = get_weather(self.location)
 
         updated_cache_key = (
-            f"weather:{self.location.pk}:"
-            f"{self.location.latitude:.6f}:{self.location.longitude:.6f}"
+            f"weather:{self.location.pk}:{self.location.latitude:.6f}:{self.location.longitude:.6f}"
         )
 
         self.assertEqual(result_1, self.weather_data)
@@ -173,15 +167,16 @@ class WeatherCacheTest(TestCase):
         self.assertEqual(cache.get(cache_key), self.weather_data)
         self.assertEqual(cache.get(updated_cache_key), updated_weather)
 
-
     def test_backup_cache_is_populated(self):
         with patch(
-                "weather.services.weather.get_current_weather",
-                return_value=self.weather_data,
+            "weather.services.weather.get_current_weather",
+            return_value=self.weather_data,
         ) as mock_weather:
             result = get_weather(self.location)
 
-        cache_key = f"weather:{self.location.pk}:{self.location.latitude:.6f}:{self.location.longitude:.6f}"
+        cache_key = (
+            f"weather:{self.location.pk}:{self.location.latitude:.6f}:{self.location.longitude:.6f}"
+        )
         backup_cache_key = f"{cache_key}:backup"
         cache_weather = cache.get(cache_key)
         backup_cache_weather = cache.get(backup_cache_key)
@@ -191,20 +186,21 @@ class WeatherCacheTest(TestCase):
         self.assertEqual(backup_cache_weather, self.weather_data)
         mock_weather.assert_called_once_with(self.location)
 
-
     def test_weather_provider_failure_with_backup(self):
-        cache_key = f"weather:{self.location.pk}:{self.location.latitude:.6f}:{self.location.longitude:.6f}"
+        cache_key = (
+            f"weather:{self.location.pk}:{self.location.latitude:.6f}:{self.location.longitude:.6f}"
+        )
         backup_cache_key = f"{cache_key}:backup"
         expected_weather = {
             **self.weather_data,
             "is_stale": True,
         }
         with patch(
-                "weather.services.weather.get_current_weather",
-                side_effect=[
-                    self.weather_data,
-                    RequestException("Connexion impossible"),
-                ],
+            "weather.services.weather.get_current_weather",
+            side_effect=[
+                self.weather_data,
+                RequestException("Connexion impossible"),
+            ],
         ) as mock_weather:
             result_1 = get_weather(self.location)
 
@@ -220,16 +216,14 @@ class WeatherCacheTest(TestCase):
 
     def test_weather_provider_failure_without_backup(self):
         cache_key = (
-            f"weather:{self.location.pk}:"
-            f"{self.location.latitude:.6f}:"
-            f"{self.location.longitude:.6f}"
+            f"weather:{self.location.pk}:{self.location.latitude:.6f}:{self.location.longitude:.6f}"
         )
         backup_cache_key = f"{cache_key}:backup"
         retry_cache_key = f"{cache_key}:retry"
 
         with patch(
-                "weather.services.weather.get_current_weather",
-                side_effect=RequestException("Connexion impossible"),
+            "weather.services.weather.get_current_weather",
+            side_effect=RequestException("Connexion impossible"),
         ) as mock_weather:
             result = get_weather(self.location)
 
@@ -242,12 +236,12 @@ class WeatherCacheTest(TestCase):
 
     def test_weather_provider_failure_logging(self):
         with patch(
-                "weather.services.weather.get_current_weather",
-                side_effect=RequestException("Connexion impossible"),
+            "weather.services.weather.get_current_weather",
+            side_effect=RequestException("Connexion impossible"),
         ):
             with self.assertLogs(
-                    "weather.services.weather",
-                    level="WARNING",
+                "weather.services.weather",
+                level="WARNING",
             ) as logs:
                 get_weather(self.location)
 
@@ -260,15 +254,13 @@ class WeatherCacheTest(TestCase):
 
     def test_retry_cache_is_populated(self):
         cache_key = (
-            f"weather:{self.location.pk}:"
-            f"{self.location.latitude:.6f}:"
-            f"{self.location.longitude:.6f}"
+            f"weather:{self.location.pk}:{self.location.latitude:.6f}:{self.location.longitude:.6f}"
         )
         retry_cache_key = f"{cache_key}:retry"
 
         with patch(
-                "weather.services.weather.get_current_weather",
-                side_effect=RequestException("Connexion impossible"),
+            "weather.services.weather.get_current_weather",
+            side_effect=RequestException("Connexion impossible"),
         ) as mock_weather:
             result = get_weather(self.location)
 
@@ -280,9 +272,7 @@ class WeatherCacheTest(TestCase):
 
     def test_retry_prevents_api_call_with_backup(self):
         cache_key = (
-            f"weather:{self.location.pk}:"
-            f"{self.location.latitude:.6f}:"
-            f"{self.location.longitude:.6f}"
+            f"weather:{self.location.pk}:{self.location.latitude:.6f}:{self.location.longitude:.6f}"
         )
         backup_cache_key = f"{cache_key}:backup"
         retry_cache_key = f"{cache_key}:retry"
@@ -293,11 +283,11 @@ class WeatherCacheTest(TestCase):
         }
 
         with patch(
-                "weather.services.weather.get_current_weather",
-                side_effect=[
-                    self.weather_data,
-                    RequestException("Connexion impossible"),
-                ],
+            "weather.services.weather.get_current_weather",
+            side_effect=[
+                self.weather_data,
+                RequestException("Connexion impossible"),
+            ],
         ) as mock_weather:
             result_1 = get_weather(self.location)
 
@@ -320,16 +310,14 @@ class WeatherCacheTest(TestCase):
 
     def test_retry_prevents_api_call_without_backup(self):
         cache_key = (
-            f"weather:{self.location.pk}:"
-            f"{self.location.latitude:.6f}:"
-            f"{self.location.longitude:.6f}"
+            f"weather:{self.location.pk}:{self.location.latitude:.6f}:{self.location.longitude:.6f}"
         )
         backup_cache_key = f"{cache_key}:backup"
         retry_cache_key = f"{cache_key}:retry"
 
         with patch(
-                "weather.services.weather.get_current_weather",
-                side_effect=RequestException("Connexion impossible"),
+            "weather.services.weather.get_current_weather",
+            side_effect=RequestException("Connexion impossible"),
         ) as mock_weather:
             result_1 = get_weather(self.location)
             result_2 = get_weather(self.location)
@@ -347,9 +335,7 @@ class WeatherCacheTest(TestCase):
 
     def test_weather_recovery_after_retry(self):
         cache_key = (
-            f"weather:{self.location.pk}:"
-            f"{self.location.latitude:.6f}:"
-            f"{self.location.longitude:.6f}"
+            f"weather:{self.location.pk}:{self.location.latitude:.6f}:{self.location.longitude:.6f}"
         )
         backup_cache_key = f"{cache_key}:backup"
         retry_cache_key = f"{cache_key}:retry"
@@ -365,12 +351,12 @@ class WeatherCacheTest(TestCase):
         }
 
         with patch(
-                "weather.services.weather.get_current_weather",
-                side_effect=[
-                    self.weather_data,
-                    RequestException("Connexion impossible"),
-                    updated_weather,
-                ],
+            "weather.services.weather.get_current_weather",
+            side_effect=[
+                self.weather_data,
+                RequestException("Connexion impossible"),
+                updated_weather,
+            ],
         ) as mock_weather:
             result_1 = get_weather(self.location)
 

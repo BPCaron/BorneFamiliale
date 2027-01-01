@@ -8,6 +8,7 @@ class UserManager(BaseUserManager):
     Le gestionnaire standard de Django exige un nom d'utilisateur, que notre
     modèle n'a pas.
     """
+
     use_in_migrations = True
 
     def create_user(self, email, password=None, **extra_fields):

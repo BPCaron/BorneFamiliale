@@ -1,4 +1,5 @@
-from datetime import datetime, date, timedelta, UTC
+from datetime import UTC, date, datetime, timedelta
+
 from django.utils import timezone
 
 
@@ -9,6 +10,7 @@ def is_all_day_event(start: date | datetime) -> bool:
     datetime hérite de date : tester date seul serait toujours vrai.
     """
     return isinstance(start, date) and not isinstance(start, datetime)
+
 
 def get_event_end(
     start: date | datetime,
@@ -33,6 +35,7 @@ def get_event_end(
             end = start
 
     return end
+
 
 def normalize_recurrence_id(
     recurrence_id: date | datetime | None,

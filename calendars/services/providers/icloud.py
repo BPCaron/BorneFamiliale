@@ -1,6 +1,8 @@
-from .base import BaseCalendarProvider
+from calendars.models import Calendar, CalendarAccount
+
 from ..icloud import get_calendars, get_events
-from calendars.models import CalendarAccount, Calendar
+from .base import BaseCalendarProvider
+
 
 class ICloudCalendarProvider(BaseCalendarProvider):
     """Relie le contrat commun aux fonctions de services/icloud.py."""
@@ -10,6 +12,3 @@ class ICloudCalendarProvider(BaseCalendarProvider):
 
     def get_events(self, calendar: Calendar) -> list[dict]:
         return get_events(calendar)
-
-
-

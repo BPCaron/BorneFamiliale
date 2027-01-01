@@ -1,14 +1,11 @@
 from cryptography.fernet import Fernet, InvalidToken
 from django.test import SimpleTestCase, override_settings
 
-from calendars.services.crypto import encrypt, decrypt
+from calendars.services.crypto import decrypt, encrypt
 
 
-@override_settings(
-    CALENDAR_ENCRYPTION_KEY=Fernet.generate_key().decode()
-)
+@override_settings(CALENDAR_ENCRYPTION_KEY=Fernet.generate_key().decode())
 class CryptoTest(SimpleTestCase):
-
     def test_encrypt_returns_string(self):
         value = "test-password"
 
@@ -49,8 +46,6 @@ class CryptoTest(SimpleTestCase):
     def test_decrypt_with_wrong_key(self):
         encrypted = encrypt("test-password")
 
-        with override_settings(
-            CALENDAR_ENCRYPTION_KEY=Fernet.generate_key().decode()
-        ):
+        with override_settings(CALENDAR_ENCRYPTION_KEY=Fernet.generate_key().decode()):
             with self.assertRaises(InvalidToken):
                 decrypt(encrypted)

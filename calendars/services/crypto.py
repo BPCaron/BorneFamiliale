@@ -1,9 +1,9 @@
 from cryptography.fernet import Fernet
 from django.conf import settings
 
-
 # Ce module ne doit importer aucun modèle : models.py l'importe déjà, et
 # l'import deviendrait circulaire.
+
 
 def encrypt(value: str) -> str:
     """

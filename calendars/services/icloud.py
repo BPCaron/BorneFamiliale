@@ -1,12 +1,12 @@
 import caldav
+
 from calendars.models import (
     Calendar,
     CalendarAccount,
-    CalendarProvider,
     CalendarCredentialName,
+    CalendarProvider,
 )
 from calendars.services.ical_parser import parse_ical_resource
-
 
 ICLOUD_CALDAV_URL = "https://caldav.icloud.com/"
 
@@ -20,9 +20,7 @@ def get_client(account: CalendarAccount):
     if account.provider != CalendarProvider.ICLOUD:
         raise ValueError("Le fournisseur doit être iCloud.")
 
-    password = account.get_credential(
-        CalendarCredentialName.PASSWORD
-    )
+    password = account.get_credential(CalendarCredentialName.PASSWORD)
 
     return caldav.get_davclient(
         url=ICLOUD_CALDAV_URL,
@@ -31,7 +29,6 @@ def get_client(account: CalendarAccount):
         # Adapte la bibliothèque aux particularités du serveur d'Apple.
         features="icloud",
     )
-
 
 
 def get_calendars(account: CalendarAccount):
@@ -43,10 +40,10 @@ def get_calendars(account: CalendarAccount):
         all_calendars = []
         for cal in calendars:
             calendar = {
-                'name': cal.name,
-                'id': cal.id,
-                'url': str(cal.url),
-                'components': cal.get_supported_components(),
+                "name": cal.name,
+                "id": cal.id,
+                "url": str(cal.url),
+                "components": cal.get_supported_components(),
             }
             all_calendars.append(calendar)
 
@@ -57,9 +54,7 @@ def get_events(calendar: Calendar):
     """Récupère tous les événements d'un calendrier, au format du modèle Event."""
     with get_client(calendar.calendar_account) as client:
         principal = client.principal()
-        remote_calendar = principal.calendar(
-            cal_id=calendar.remote_id
-        )
+        remote_calendar = principal.calendar(cal_id=calendar.remote_id)
 
         # Pas de filtre de date : la synchronisation supprime tout ce qui est
         # absent de cette réponse. expand=False garde les séries intactes.
@@ -76,9 +71,4 @@ def get_events(calendar: Calendar):
                 parse_ical_resource(raw_data=event.data, remote_url=str(event.url), etag=event.etag)
             )
 
-
         return formatted_events
-
-
-
-

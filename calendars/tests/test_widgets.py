@@ -1,9 +1,9 @@
 from django.test import SimpleTestCase
+
 from calendars.widgets import OptionalColorInput
 
 
 class OptionalColorInputTest(SimpleTestCase):
-
     def setUp(self):
         self.widget = OptionalColorInput()
 
@@ -33,7 +33,6 @@ class OptionalColorInputTest(SimpleTestCase):
 
         self.assertEqual(result, "")
 
-
     def test_submit_custom_color(self):
         data = {
             "text_color_0": "#CBD5E1",
@@ -59,4 +58,3 @@ class OptionalColorInputTest(SimpleTestCase):
         )
 
         self.assertEqual(result, "#000000")
-

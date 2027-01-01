@@ -1,9 +1,12 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+
 from .managers import UserManager
+
 
 class User(AbstractUser):
     """Utilisateur Django qui se connecte avec son courriel, sans nom d'utilisateur."""
+
     objects = UserManager()
     # Retire le champ hérité d'AbstractUser.
     username = None

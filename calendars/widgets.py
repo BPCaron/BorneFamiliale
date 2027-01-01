@@ -3,6 +3,7 @@ from django import forms
 
 class ColorInput(forms.TextInput):
     """Sélecteur de couleur natif du navigateur."""
+
     input_type = "color"
 
 
@@ -13,6 +14,7 @@ class OptionalColorInput(forms.MultiWidget):
     Un champ HTML de type color ne peut pas être vide. La case sert donc à
     dire « aucune couleur choisie », enregistré comme un texte vide.
     """
+
     template_name = "calendars/widgets/optional_color.html"
 
     def __init__(self, attrs=None):
@@ -32,9 +34,7 @@ class OptionalColorInput(forms.MultiWidget):
 
     def value_from_datadict(self, data, files, name):
         """Écran → base : vide si « Auto » est cochée, sinon la couleur."""
-        color, automatic = super().value_from_datadict(
-            data, files, name
-        )
+        color, automatic = super().value_from_datadict(data, files, name)
 
         return "" if automatic else color
 

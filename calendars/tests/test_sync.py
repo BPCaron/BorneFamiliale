@@ -6,10 +6,10 @@ from django.utils import timezone
 
 from calendars.models import Calendar, CalendarProvider, Event
 from calendars.services.sync import (
-    sync_calendars,
-    sync_events,
     sync_account,
     sync_all,
+    sync_calendars,
+    sync_events,
 )
 
 from .helpers import (
@@ -21,26 +21,19 @@ from .helpers import (
 
 
 class CalendarSyncTest(TestCase):
-
     @classmethod
     def setUpTestData(cls):
         cls.account_1 = create_calendar_account(
-            email='bruno@example.com',
-            provider = CalendarProvider.ICLOUD
+            email="bruno@example.com", provider=CalendarProvider.ICLOUD
         )
 
         cls.account_2 = create_calendar_account(
-            email='marie@exemple.com',
-            provider = CalendarProvider.GOOGLE
+            email="marie@exemple.com", provider=CalendarProvider.GOOGLE
         )
 
-        cls.calendar_1, cls.calendar_2, cls.calendar_3 = create_calendars(
-            cls.account_1
-        )
+        cls.calendar_1, cls.calendar_2, cls.calendar_3 = create_calendars(cls.account_1)
 
-        cls.calendar_4, cls.calendar_5, cls.calendar_6 = create_calendars(
-            cls.account_2
-        )
+        cls.calendar_4, cls.calendar_5, cls.calendar_6 = create_calendars(cls.account_2)
 
     def test_sync_creates_calendar_for_account(self):
         remote_calendars = [
@@ -52,12 +45,14 @@ class CalendarSyncTest(TestCase):
             }
             for calendar in self.account_1.calendars.all()
         ]
-        remote_calendars.append({
-            "id": "test-calendars-4",
-            "name": "Nouveau calendrier",
-            "url": "https://example.com/calendars/4/",
-            "components": ["VEVENT"],
-        })
+        remote_calendars.append(
+            {
+                "id": "test-calendars-4",
+                "name": "Nouveau calendrier",
+                "url": "https://example.com/calendars/4/",
+                "components": ["VEVENT"],
+            }
+        )
 
         with patch("calendars.services.sync.get_provider") as mock_get_provider:
             mock_provider = mock_get_provider.return_value
@@ -74,14 +69,9 @@ class CalendarSyncTest(TestCase):
         self.assertEqual(new_calendar.name, "Nouveau calendrier")
         self.assertEqual(new_calendar.calendar_account, self.account_1)
 
-        mock_get_provider.assert_called_once_with(
-            CalendarProvider.ICLOUD
-        )
+        mock_get_provider.assert_called_once_with(CalendarProvider.ICLOUD)
 
-        mock_provider.get_calendars.assert_called_once_with(
-            self.account_1
-        )
-
+        mock_provider.get_calendars.assert_called_once_with(self.account_1)
 
     def test_same_remote_id_different_accounts(self):
         remote_calendars = [
@@ -119,14 +109,9 @@ class CalendarSyncTest(TestCase):
         self.assertEqual(self.account_1.calendars.count(), 3)
         self.assertEqual(self.account_2.calendars.count(), 3)
 
+        mock_get_provider.assert_called_once_with(CalendarProvider.ICLOUD)
 
-        mock_get_provider.assert_called_once_with(
-            CalendarProvider.ICLOUD
-        )
-
-        mock_provider.get_calendars.assert_called_once_with(
-            self.account_1
-        )
+        mock_provider.get_calendars.assert_called_once_with(self.account_1)
 
     def test_sync_deletes_missing_calendars(self):
         remote_calendars = [
@@ -148,20 +133,14 @@ class CalendarSyncTest(TestCase):
         self.assertEqual(Calendar.objects.count(), 5)
         self.assertEqual(self.account_1.calendars.count(), 2)
         self.assertEqual(self.account_2.calendars.count(), 3)
-        self.assertFalse(
-            Calendar.objects.filter(pk=self.calendar_2.pk).exists()
-        )
+        self.assertFalse(Calendar.objects.filter(pk=self.calendar_2.pk).exists())
         self.assertTrue(Calendar.objects.filter(pk=self.calendar_1.pk).exists())
         self.assertTrue(Calendar.objects.filter(pk=self.calendar_3.pk).exists())
         self.assertTrue(Calendar.objects.filter(pk=self.calendar_5.pk).exists())
 
-        mock_get_provider.assert_called_once_with(
-            CalendarProvider.ICLOUD
-        )
+        mock_get_provider.assert_called_once_with(CalendarProvider.ICLOUD)
 
-        mock_provider.get_calendars.assert_called_once_with(
-            self.account_1
-        )
+        mock_provider.get_calendars.assert_called_once_with(self.account_1)
 
     def test_sync_preserves_local_customizations(self):
         # Un calendrier partagé en double est désactivé dans l'admin :
@@ -172,9 +151,7 @@ class CalendarSyncTest(TestCase):
             "color": "#112233",
             "text_color": "#FFFFFF",
         }
-        Calendar.objects.filter(pk=self.calendar_1.pk).update(
-            **customizations
-        )
+        Calendar.objects.filter(pk=self.calendar_1.pk).update(**customizations)
 
         remote_calendars = [
             {
@@ -208,33 +185,25 @@ class CalendarSyncTest(TestCase):
     def test_sync_preserves_calendars_on_provider_failure(self):
         with patch("calendars.services.sync.get_provider") as mock_get_provider:
             mock_provider = mock_get_provider.return_value
-            mock_provider.get_calendars.side_effect = ConnectionError(
-                "Fournisseur inaccessible"
-            )
+            mock_provider.get_calendars.side_effect = ConnectionError("Fournisseur inaccessible")
             with self.assertRaises(ConnectionError):
                 sync_calendars(self.account_1)
-
 
         self.assertEqual(Calendar.objects.count(), 6)
         self.assertEqual(self.account_1.calendars.count(), 3)
         self.assertEqual(self.account_2.calendars.count(), 3)
 
+        mock_get_provider.assert_called_once_with(CalendarProvider.ICLOUD)
 
-        mock_get_provider.assert_called_once_with(
-            CalendarProvider.ICLOUD
-        )
-
-        mock_provider.get_calendars.assert_called_once_with(
-            self.account_1
-        )
+        mock_provider.get_calendars.assert_called_once_with(self.account_1)
 
     def test_sync_skips_inactive_accounts(self):
         self.account_2.is_active = False
         self.account_2.save(update_fields=["is_active"])
 
         with patch(
-                "calendars.services.sync.sync_account",
-                return_value={"success": [], "failed": []},
+            "calendars.services.sync.sync_account",
+            return_value={"success": [], "failed": []},
         ) as mock_sync_account:
             result = sync_all()
 
@@ -262,8 +231,8 @@ class CalendarSyncTest(TestCase):
             }
 
         with patch(
-                "calendars.services.sync.sync_account",
-                side_effect=fake_sync_account,
+            "calendars.services.sync.sync_account",
+            side_effect=fake_sync_account,
         ) as mock_sync_account:
             result = sync_all()
 
@@ -279,21 +248,22 @@ class CalendarSyncTest(TestCase):
 
         self.assertEqual(mock_sync_account.call_count, 2)
         self.assertEqual(result["success"], [expected_success])
-        self.assertEqual(result["failed"], [{
-            "id": self.account_1.id,
-            "name": self.account_1.effective_name,
-            "type": "account",
-        }])
+        self.assertEqual(
+            result["failed"],
+            [
+                {
+                    "id": self.account_1.id,
+                    "name": self.account_1.effective_name,
+                    "type": "account",
+                }
+            ],
+        )
 
     def test_account_last_sync_on_success(self):
         self.assertIsNone(self.account_1.last_sync)
 
-        with patch(
-                "calendars.services.sync.sync_calendars"
-        ) as mock_calendars:
-            with patch(
-                    "calendars.services.sync.sync_events"
-            ) as mock_events:
+        with patch("calendars.services.sync.sync_calendars") as mock_calendars:
+            with patch("calendars.services.sync.sync_events") as mock_events:
                 before = timezone.now()
                 result = sync_account(self.account_1)
                 after = timezone.now()
@@ -333,12 +303,10 @@ class CalendarSyncTest(TestCase):
             if calendar == self.calendar_1:
                 raise ConnectionError("Calendrier inaccessible")
 
-        with patch(
-                "calendars.services.sync.sync_calendars"
-        ) as mock_calendars:
+        with patch("calendars.services.sync.sync_calendars") as mock_calendars:
             with patch(
-                    "calendars.services.sync.sync_events",
-                    side_effect=fake_sync_events,
+                "calendars.services.sync.sync_events",
+                side_effect=fake_sync_events,
             ) as mock_events:
                 result = sync_account(self.account_1)
 
@@ -348,17 +316,27 @@ class CalendarSyncTest(TestCase):
         self.assertEqual(mock_events.call_count, 2)
         self.assertEqual(len(result["success"]), 1)
         self.assertEqual(len(result["failed"]), 1)
-        self.assertEqual(result["failed"], [{
-            "id": self.calendar_1.id,
-            "name": self.calendar_1.name,
-            "type": "calendar",
-        }])
+        self.assertEqual(
+            result["failed"],
+            [
+                {
+                    "id": self.calendar_1.id,
+                    "name": self.calendar_1.name,
+                    "type": "calendar",
+                }
+            ],
+        )
 
-        self.assertEqual(result["success"], [{
-            "id": self.calendar_2.id,
-            "name": self.calendar_2.name,
-            "type": "calendar",
-        }])
+        self.assertEqual(
+            result["success"],
+            [
+                {
+                    "id": self.calendar_2.id,
+                    "name": self.calendar_2.name,
+                    "type": "calendar",
+                }
+            ],
+        )
         self.account_1.refresh_from_db()
 
         self.assertEqual(self.account_1.last_sync, previous_sync)
@@ -377,13 +355,9 @@ class CalendarSyncTest(TestCase):
         self.assertEqual(self.account_1.calendars.count(), 3)
         self.assertEqual(self.account_2.calendars.count(), 3)
 
-        mock_get_provider.assert_called_once_with(
-            CalendarProvider.ICLOUD
-        )
+        mock_get_provider.assert_called_once_with(CalendarProvider.ICLOUD)
 
-        mock_provider.get_calendars.assert_called_once_with(
-            self.account_1
-        )
+        mock_provider.get_calendars.assert_called_once_with(self.account_1)
 
     def test_sync_accepts_empty_account(self):
         account = create_calendar_account(
@@ -402,13 +376,9 @@ class CalendarSyncTest(TestCase):
         self.assertEqual(self.account_2.calendars.count(), 3)
         self.assertEqual(account.calendars.count(), 0)
 
-        mock_get_provider.assert_called_once_with(
-            CalendarProvider.ICLOUD
-        )
+        mock_get_provider.assert_called_once_with(CalendarProvider.ICLOUD)
 
-        mock_provider.get_calendars.assert_called_once_with(
-            account
-        )
+        mock_provider.get_calendars.assert_called_once_with(account)
 
     def test_sync_deletes_last_event_on_empty_response(self):
         create_event(
@@ -435,13 +405,9 @@ class CalendarSyncTest(TestCase):
         self.calendar_1.refresh_from_db()
         self.assertIsNotNone(self.calendar_1.last_sync)
 
-        mock_get_provider.assert_called_once_with(
-            CalendarProvider.ICLOUD
-        )
+        mock_get_provider.assert_called_once_with(CalendarProvider.ICLOUD)
 
-        mock_provider.get_events.assert_called_once_with(
-            self.calendar_1
-        )
+        mock_provider.get_events.assert_called_once_with(self.calendar_1)
 
     def test_sync_accepts_empty_calendar(self):
         with patch("calendars.services.sync.get_provider") as mock_get_provider:
@@ -456,13 +422,9 @@ class CalendarSyncTest(TestCase):
         self.calendar_1.refresh_from_db()
         self.assertIsNotNone(self.calendar_1.last_sync)
 
-        mock_get_provider.assert_called_once_with(
-            CalendarProvider.ICLOUD
-        )
+        mock_get_provider.assert_called_once_with(CalendarProvider.ICLOUD)
 
-        mock_provider.get_events.assert_called_once_with(
-            self.calendar_1
-        )
+        mock_provider.get_events.assert_called_once_with(self.calendar_1)
 
     def test_sync_preserves_events_on_provider_failure(self):
         event = create_event(
@@ -478,9 +440,7 @@ class CalendarSyncTest(TestCase):
 
         with patch("calendars.services.sync.get_provider") as mock_get_provider:
             mock_provider = mock_get_provider.return_value
-            mock_provider.get_events.side_effect = ConnectionError(
-                "Fournisseur inaccessible"
-            )
+            mock_provider.get_events.side_effect = ConnectionError("Fournisseur inaccessible")
 
             with self.assertRaises(ConnectionError):
                 sync_events(self.calendar_1)
@@ -491,13 +451,9 @@ class CalendarSyncTest(TestCase):
         self.calendar_1.refresh_from_db()
         self.assertEqual(self.calendar_1.last_sync, previous_sync)
 
-        mock_get_provider.assert_called_once_with(
-            CalendarProvider.ICLOUD
-        )
+        mock_get_provider.assert_called_once_with(CalendarProvider.ICLOUD)
 
-        mock_provider.get_events.assert_called_once_with(
-            self.calendar_1
-        )
+        mock_provider.get_events.assert_called_once_with(self.calendar_1)
 
     def test_force_sync_deletes_last_event_on_empty_response(self):
         create_event(
@@ -524,13 +480,9 @@ class CalendarSyncTest(TestCase):
         self.calendar_1.refresh_from_db()
         self.assertIsNotNone(self.calendar_1.last_sync)
 
-        mock_get_provider.assert_called_once_with(
-            CalendarProvider.ICLOUD
-        )
+        mock_get_provider.assert_called_once_with(CalendarProvider.ICLOUD)
 
-        mock_provider.get_events.assert_called_once_with(
-            self.calendar_1
-        )
+        mock_provider.get_events.assert_called_once_with(self.calendar_1)
 
     def remote_event(self, uid, **overrides):
         event = {
@@ -572,10 +524,12 @@ class CalendarSyncTest(TestCase):
                 self.assertEqual(getattr(event, field), value)
 
     def test_sync_updates_event_only_when_etag_changes(self):
-        self.run_sync_events([
-            self.remote_event("event-1"),
-            self.remote_event("event-2"),
-        ])
+        self.run_sync_events(
+            [
+                self.remote_event("event-1"),
+                self.remote_event("event-2"),
+            ]
+        )
         event_1 = Event.objects.get(uid="event-1")
         event_2 = Event.objects.get(uid="event-2")
 
@@ -610,10 +564,12 @@ class CalendarSyncTest(TestCase):
         self.assertEqual(event_2.title, "Souper déplacé")
 
     def test_sync_deletes_only_missing_event(self):
-        self.run_sync_events([
-            self.remote_event("event-1"),
-            self.remote_event("event-2"),
-        ])
+        self.run_sync_events(
+            [
+                self.remote_event("event-1"),
+                self.remote_event("event-2"),
+            ]
+        )
         kept_event = Event.objects.get(uid="event-1")
         other_event = create_event(
             calendar=self.calendar_2,

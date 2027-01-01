@@ -1,13 +1,13 @@
 from django.test import SimpleTestCase
 
 from calendars.services.ical_parser import parse_ical_resource
+
 from .helpers import build_ical
 
 REMOTE_URL = "https://example.com/event.ics"
 
 
 class ICalParserTest(SimpleTestCase):
-
     def parse(self, raw_data):
         return parse_ical_resource(
             raw_data=raw_data,

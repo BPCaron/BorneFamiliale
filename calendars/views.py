@@ -1,23 +1,25 @@
 from datetime import date, datetime, time, timedelta
-from django.db.models import Q, F
+
+from django.db.models import F, Q
 from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
-from .models import Calendar, Event
-from .serializers import CalendarSerializer, EventSerializer, EventOccurrenceSerializer
 from calendars.services.recurrence import expand_event
 from calendars.utils import event_sort_key
 
+from .models import Calendar, Event
+from .serializers import CalendarSerializer, EventOccurrenceSerializer, EventSerializer
+
 # Les commentaires des vues sont en # et non en docstring : l'API navigable de
 # DRF affiche publiquement les docstrings.
+
 
 # Tous les calendriers, inactifs compris : l'interface fait le tri.
 class CalendarViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Calendar.objects.all()
     serializer_class = CalendarSerializer
-
 
 
 # Événements des calendriers actifs. La liste exige une période :
@@ -33,7 +35,7 @@ class EventViewSet(viewsets.ReadOnlyModelViewSet):
         end = request.query_params.get("end")
         calendars = request.query_params.get("calendars")
 
-        if (not start or not end):
+        if not start or not end:
             raise ValidationError("Une date de début et de fin doivent être fournis.")
 
         try:
@@ -61,7 +63,7 @@ class EventViewSet(viewsets.ReadOnlyModelViewSet):
         if calendars is not None:
             try:
                 calendars_ids = [int(calendar_id) for calendar_id in calendars.split(",")]
-            except (ValueError):
+            except ValueError:
                 raise ValidationError("Les ids de calendrier doivent être des entier.")
 
         # get_queryset() ne reçoit pas de paramètres : on lui transmet la
@@ -87,14 +89,15 @@ class EventViewSet(viewsets.ReadOnlyModelViewSet):
 
         # La série passe avant ses exceptions : c'est son id qui est utilisé.
         # Une exception reçue sans sa série est traitée aussi.
-        recurring_events = super().get_queryset().filter(
-            Q(is_recurring=True) | ~Q(recurrence_id="")
-        ).order_by("-is_recurring", "id")
+        recurring_events = (
+            super()
+            .get_queryset()
+            .filter(Q(is_recurring=True) | ~Q(recurrence_id=""))
+            .order_by("-is_recurring", "id")
+        )
 
         if self.calendars_ids is not None:
-            recurring_events = recurring_events.filter(
-                calendar_id__in=self.calendars_ids
-            )
+            recurring_events = recurring_events.filter(calendar_id__in=self.calendars_ids)
 
         for recurring_event in recurring_events:
             key = (recurring_event.calendar_id, recurring_event.remote_url)
@@ -102,11 +105,7 @@ class EventViewSet(viewsets.ReadOnlyModelViewSet):
             if key in processed_resources:
                 continue
 
-            occurrences = expand_event(
-                recurring_event,
-                start_with_time,
-                end_with_time
-            )
+            occurrences = expand_event(recurring_event, start_with_time, end_with_time)
             processed_resources.add(key)
 
             serializer = EventOccurrenceSerializer(occurrences, many=True)
@@ -117,7 +116,6 @@ class EventViewSet(viewsets.ReadOnlyModelViewSet):
 
         return Response(events)
 
-
     def get_queryset(self):
         queryset = super().get_queryset()
 
@@ -125,22 +123,22 @@ class EventViewSet(viewsets.ReadOnlyModelViewSet):
         if not hasattr(self, "start_filter"):
             return queryset
 
-        queryset = queryset.filter(
-            is_recurring=False,
-            recurrence_id=""
-        )
+        queryset = queryset.filter(is_recurring=False, recurrence_id="")
 
         queryset = queryset.filter(
             # Deux périodes se chevauchent si chacune commence avant la fin de
             # l'autre. La 3e ligne ajoute les événements sans durée (fin = début),
             # que cette règle manquerait à minuit pile.
-            (Q(start_date__lt=self.end_filter) & Q(end_date__gt=self.start_filter)) |
-            (Q(start__lt=self.end_with_time) & Q(end__gt=self.start_with_time)) |
-            (Q(end = F("start")) & Q(start__gte=self.start_with_time) & Q(start__lt=self.end_with_time))
+            (Q(start_date__lt=self.end_filter) & Q(end_date__gt=self.start_filter))
+            | (Q(start__lt=self.end_with_time) & Q(end__gt=self.start_with_time))
+            | (
+                Q(end=F("start"))
+                & Q(start__gte=self.start_with_time)
+                & Q(start__lt=self.end_with_time)
+            )
         )
 
         if self.calendars_ids is not None:
             queryset = queryset.filter(calendar_id__in=self.calendars_ids)
 
         return queryset
-

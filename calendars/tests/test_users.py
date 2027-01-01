@@ -1,13 +1,11 @@
+from django.contrib.auth import authenticate, get_user_model
+from django.db import IntegrityError, transaction
 from django.test import TestCase
-from django.contrib.auth import get_user_model
-from django.contrib.auth import authenticate
-from django.db import transaction, IntegrityError
 
 User = get_user_model()
 
 
 class UserTest(TestCase):
-
     def test_create_user(self):
         user = User.objects.create_user(
             email="test@example.com",
@@ -26,9 +24,7 @@ class UserTest(TestCase):
             user.password,
             "TestPassword123!",
         )
-        self.assertFalse(
-            user.check_password("MauvaisMotDePasse")
-        )
+        self.assertFalse(user.check_password("MauvaisMotDePasse"))
 
     def test_create_user_without_email(self):
         with self.assertRaises(ValueError) as context:
@@ -59,7 +55,6 @@ class UserTest(TestCase):
             User.objects.filter(email="test@example.com").count(),
             1,
         )
-
 
     def test_create_user_without_password(self):
         user = User.objects.create_user(
@@ -121,7 +116,7 @@ class UserTest(TestCase):
         self.assertEqual(authenticated_user.pk, user.pk)
 
     def test_authenticate_with_wrong_password(self):
-        user = User.objects.create_user(
+        User.objects.create_user(
             email="test@example.com",
             password="TestPassword123!",
         )

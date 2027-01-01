@@ -17,11 +17,8 @@ PASSWORD = CalendarCredentialName.PASSWORD
 SECRET = "mot-de-passe-été"
 
 
-@override_settings(
-    CALENDAR_ENCRYPTION_KEY=Fernet.generate_key().decode()
-)
+@override_settings(CALENDAR_ENCRYPTION_KEY=Fernet.generate_key().decode())
 class CalendarCredentialTest(TestCase):
-
     @classmethod
     def setUpTestData(cls):
         cls.account_1 = create_calendar_account(email="bruno@example.com")
@@ -38,9 +35,7 @@ class CalendarCredentialTest(TestCase):
     def test_value_is_encrypted_in_database(self):
         self.account_1.set_credential(PASSWORD, SECRET)
 
-        stored_value = CalendarCredential.objects.values_list(
-            "encrypted_value", flat=True
-        ).get()
+        stored_value = CalendarCredential.objects.values_list("encrypted_value", flat=True).get()
 
         self.assertNotEqual(stored_value, "")
         self.assertNotIn(SECRET, stored_value)
@@ -50,9 +45,7 @@ class CalendarCredentialTest(TestCase):
 
         # update() contourne auto_now : la date est antidatée pour ne pas
         # dépendre de la résolution de l'horloge.
-        self.account_1.credentials.update(
-            updated_at=timezone.now() - timedelta(days=1)
-        )
+        self.account_1.credentials.update(updated_at=timezone.now() - timedelta(days=1))
         credential = self.account_1.credentials.get()
 
         self.account_1.set_credential(PASSWORD, "nouveau")
@@ -61,21 +54,15 @@ class CalendarCredentialTest(TestCase):
         updated_credential = self.account_1.credentials.get()
 
         self.assertEqual(updated_credential.pk, credential.pk)
-        self.assertGreater(
-            updated_credential.updated_at, credential.updated_at
-        )
+        self.assertGreater(updated_credential.updated_at, credential.updated_at)
         self.assertEqual(self.account_1.get_credential(PASSWORD), "nouveau")
 
     def test_accounts_have_separate_credentials(self):
         self.account_1.set_credential(PASSWORD, "secret-bruno")
         self.account_2.set_credential(PASSWORD, "secret-marie")
 
-        self.assertEqual(
-            self.account_1.get_credential(PASSWORD), "secret-bruno"
-        )
-        self.assertEqual(
-            self.account_2.get_credential(PASSWORD), "secret-marie"
-        )
+        self.assertEqual(self.account_1.get_credential(PASSWORD), "secret-bruno")
+        self.assertEqual(self.account_2.get_credential(PASSWORD), "secret-marie")
 
     def test_missing_credential(self):
         # Le secret d'un autre compte ne doit jamais être utilisé.
@@ -122,9 +109,7 @@ class CalendarCredentialTest(TestCase):
     def test_wrong_key_cannot_read_credential(self):
         self.account_1.set_credential(PASSWORD, SECRET)
 
-        with override_settings(
-            CALENDAR_ENCRYPTION_KEY=Fernet.generate_key().decode()
-        ):
+        with override_settings(CALENDAR_ENCRYPTION_KEY=Fernet.generate_key().decode()):
             with self.assertRaises(InvalidToken):
                 self.account_1.get_credential(PASSWORD)
 

@@ -1,8 +1,11 @@
-from django.core.cache import cache
-from weather.models import WeatherLocation
-from .open_meteo import get_current_weather
-from requests.exceptions import RequestException
 import logging
+
+from django.core.cache import cache
+from requests.exceptions import RequestException
+
+from weather.models import WeatherLocation
+
+from .open_meteo import get_current_weather
 
 logger = logging.getLogger(__name__)
 # Durées en secondes. Trois entrées de cache par lieu :
@@ -16,6 +19,7 @@ CACHE_TIMEOUT = 15 * 60
 BACKUP_CACHE_TIMEOUT = 24 * 60 * 60
 RETRY_TIMEOUT = 60
 
+
 def get_backup_weather(backup_cache_key: str):
     """Dernière météo connue, marquée comme périmée, ou None."""
     backup_weather = cache.get(backup_cache_key)
@@ -27,6 +31,7 @@ def get_backup_weather(backup_cache_key: str):
         **backup_weather,
         "is_stale": True,
     }
+
 
 def get_weather(location: WeatherLocation):
     """
