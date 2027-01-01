@@ -1,17 +1,13 @@
 from django.conf import settings
-from django.core.validators import RegexValidator
 from django.db import models
+
+from core.validators import hex_color_validator
 
 from .services.crypto import decrypt, encrypt
 
 # Hiérarchie des modèles :
 #   User → CalendarAccount → Calendar → Event
 #                         └→ CalendarCredential (secrets chiffrés)
-
-hex_color_validator = RegexValidator(
-    regex=r"\A#[0-9A-Fa-f]{6}\Z",
-    message="La couleur doit être au format #RRGGBB.",
-)
 
 
 class CalendarProvider(models.TextChoices):

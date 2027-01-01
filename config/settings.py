@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "calendars",
     "weather",
     "accounts",
+    "households.apps.HouseholdsConfig",
 ]
 
 MIDDLEWARE = [

@@ -12,6 +12,11 @@ LOCK := requirements/dev-macos.txt
 
 .PHONY: help venv requirements requirements-check install sync upgrade
 .PHONY: run shell migrations migrate test check
+.PHONY: fix
+
+fix: ## Corriger et formater automatiquement le code
+	$(VENV_BIN)ruff check --fix .
+	$(VENV_BIN)ruff format .
 
 # Help
 help: ## Afficher ce menu
