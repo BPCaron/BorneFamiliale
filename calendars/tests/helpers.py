@@ -74,6 +74,22 @@ def create_calendars(account=None):
 
 
 def create_event(calendar, uid, title, raw_data="", **kwargs):
+    temporal_fields = {
+        "start",
+        "end",
+        "start_date",
+        "end_date",
+        "is_all_day",
+    }
+
+    if temporal_fields.isdisjoint(kwargs):
+        kwargs.update(
+            {
+                "start": dt(2027, 1, 12, 13, 0),
+                "end": dt(2027, 1, 12, 14, 0),
+            }
+        )
+
     return Event.objects.create(
         calendar=calendar,
         uid=uid,

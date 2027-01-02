@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
 
+from core.models import BaseModel
 from core.validators import hex_color_validator
 
 from .services.crypto import decrypt, encrypt
@@ -171,7 +172,54 @@ class Calendar(models.Model):
         return (self.display_name or "").strip() or self.name
 
 
-class Event(models.Model):
+class EventData(models.Model):
+    title = models.CharField(max_length=200, blank=True, default="")
+    location = models.CharField(max_length=200, blank=True, default="")
+    description = models.TextField(blank=True, default="")
+    # Événement avec heures : start / end. Journée entière : start_date /
+    # end_date, où la fin est exclue. Une seule des deux paires est remplie.
+    start = models.DateTimeField(null=True, blank=True)
+    end = models.DateTimeField(null=True, blank=True)
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+    is_all_day = models.BooleanField(default=False)
+
+    class Meta:
+        abstract = True
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        is_all_day=False,
+                        start_date__isnull=True,
+                        end_date__isnull=True,
+                        start__isnull=False,
+                        end__isnull=False,
+                    )
+                )
+                | (
+                    models.Q(
+                        is_all_day=True,
+                        start__isnull=True,
+                        end__isnull=True,
+                        start_date__isnull=False,
+                        end_date__isnull=False,
+                    )
+                ),
+                name="%(app_label)s_%(class)s_valid_dates",
+            ),
+            models.CheckConstraint(
+                condition=(models.Q(is_all_day=True, end_date__gt=models.F("start_date")))
+                | (models.Q(is_all_day=False, end__gte=models.F("start"))),
+                name="%(app_label)s_%(class)s_valid_range",
+            ),
+        ]
+
+    def __str__(self):
+        return self.title
+
+
+class Event(EventData):
     """
     Copie locale d'un événement du fournisseur (miroir en lecture seule).
 
@@ -183,16 +231,6 @@ class Event(models.Model):
     calendar = models.ForeignKey(Calendar, related_name="events", on_delete=models.CASCADE)
     # Identifiant iCalendar, partagé par une série et ses exceptions.
     uid = models.CharField(max_length=260)
-    title = models.CharField(max_length=200, blank=True, default="")
-    location = models.CharField(max_length=200, blank=True, default="")
-    description = models.TextField(blank=True, default="")
-    # Événement avec heures : start / end. Journée entière : start_date /
-    # end_date, où la fin est exclue. Une seule des deux paires est remplie.
-    start = models.DateTimeField(null=True, blank=True)
-    end = models.DateTimeField(null=True, blank=True)
-    start_date = models.DateField(null=True, blank=True)
-    end_date = models.DateField(null=True, blank=True)
-    is_all_day = models.BooleanField(default=False)
     # Vrai pour la série elle-même, faux pour ses occurrences modifiées.
     is_recurring = models.BooleanField(default=False)
     rrule = models.TextField(blank=True, default="")
@@ -207,13 +245,65 @@ class Event(models.Model):
 
     class Meta:
         constraints = [
+            *EventData.Meta.constraints,
             models.UniqueConstraint(
                 fields=["calendar", "uid", "recurrence_id"], name="unique_event"
-            )
+            ),
         ]
 
-    def __str__(self):
-        return self.title
+
+class EventOccurrence(BaseModel, EventData):
+    """
+    Représentation locale d'une occurrence affichable.
+
+    Chaque événement ponctuel ou occurrence d'une série possède
+    sa propre ligne, indépendamment du fournisseur.
+    """
+
+    calendar = models.ForeignKey(
+        Calendar,
+        on_delete=models.CASCADE,
+        related_name="occurrences",
+    )
+
+    event = models.ForeignKey(
+        Event,
+        on_delete=models.CASCADE,
+        related_name="occurrences",
+        null=True,
+        blank=True,
+    )
+    remote_event_id = models.TextField(
+        verbose_name="Identifiant distant de l'événement",
+    )
+    remote_occurrence_id = models.TextField(
+        blank=True,
+        default="",
+        verbose_name="Identifiant distant de l'occurrence",
+    )
+
+    @property
+    def is_recurring(self) -> bool:
+        return bool(self.remote_occurrence_id)
+
+    class Meta:
+        constraints = [
+            *EventData.Meta.constraints,
+            models.UniqueConstraint(
+                fields=["calendar", "remote_event_id", "remote_occurrence_id"],
+                name="unique_event_occurrence",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["calendar", "start"],
+                name="occ_calendar_start_idx",
+            ),
+            models.Index(
+                fields=["calendar", "start_date"],
+                name="occ_calendar_date_idx",
+            ),
+        ]
 
 
 class CalendarCredential(models.Model):
